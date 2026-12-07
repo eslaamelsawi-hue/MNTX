@@ -19,6 +19,8 @@ const ALLOWED_KEYS = [
   "usd_to_egp_rate",
   "usd_to_egp_margin",
   "egypt_instapay_link",
+  "mentorship_batch",
+  "mentorship_batch_seats",
 ]
 
 const BOOLEAN_KEYS = [
@@ -54,6 +56,15 @@ function validate(key: string, value: unknown): string | null {
     const num = Number(value)
     // 0 is meaningful here: it clears the override and returns to the live rate.
     if (!Number.isFinite(num) || num < 0) return "Exchange rate cannot be negative"
+  }
+  if (key === "mentorship_batch") {
+    // Empty means "follow the current month" again.
+    const batch = String(value ?? "").trim()
+    if (batch && !/^\d{4}-(0[1-9]|1[0-2])$/.test(batch)) return "Use YYYY-MM, e.g. 2027-01"
+  }
+  if (key === "mentorship_batch_seats") {
+    const num = Number(value)
+    if (!Number.isInteger(num) || num < 0 || num > 100) return "Seats must be a whole number between 0 and 100"
   }
   if (key === "egypt_instapay_link") {
     const link = String(value).trim()

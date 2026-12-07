@@ -6,6 +6,7 @@ import { generateCouponCode } from "@/lib/discount-offers"
 import { getMentorshipPricing, MENTORSHIP_PLAN } from "@/lib/mentorship-pricing"
 import { discountedPrice as computeDiscounted } from "@/lib/plan-pricing"
 import { MENTORSHIP_SESSIONS, MENTORSHIP_SESSIONS_MAX } from "@/lib/mentorship-sessions"
+import { getOpenBatch } from "@/lib/batch"
 
 async function isAdmin() {
   const cookieStore = await cookies()
@@ -156,6 +157,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     .from("mentorship_applications")
     .update({
       status: "approved",
+      batch: (await getOpenBatch()).key,
       approved_at: new Date().toISOString(),
       coupon_code: couponCode,
       checkout_url: checkoutUrl,
