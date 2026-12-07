@@ -40,7 +40,9 @@ export function AdminInvoices() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Invoice | null>(null)
   const [form, setForm] = useState(defaultForm)
-  const [methods, setMethods] = useState<{ id: string; name: string; is_active: boolean }[]>([])
+  const [methods, setMethods] = useState<
+    { id: string; name: string; is_active: boolean; account_details: string | null }[]
+  >([])
   const [paymentType, setPaymentType] = useState<"full" | "installments">("full")
   const [rows, setRows] = useState<{ amount: string; due_date: string }[]>([{ amount: "", due_date: new Date().toISOString().slice(0, 10) }])
   const [split, setSplit] = useState(defaultSplit)
@@ -332,12 +334,33 @@ export function AdminInvoices() {
                     >
                       <option value="">— none —</option>
                       {methods.map((m) => (
-                        <option key={m.id} value={m.id} disabled={!m.is_active}>
+                        <option key={m.id} value={m.id}>
                           {m.name}
-                          {m.is_active ? "" : " (off)"}
+                          {m.is_active ? "" : " — off"}
                         </option>
                       ))}
                     </select>
+                    {(() => {
+                      const chosen = methods.find((m) => m.id === form.payment_method_id)
+                      if (!chosen) return null
+                      if (!chosen.is_active) {
+                        return (
+                          <p className="text-xs text-amber-400">
+                            {chosen.name} is switched off, so the client won&apos;t see it on their bill. Turn it on
+                            under Payment Methods.
+                          </p>
+                        )
+                      }
+                      if (!chosen.account_details) {
+                        return (
+                          <p className="text-xs text-amber-400">
+                            {chosen.name} has no account details yet — add them under Payment Methods or the client
+                            has nowhere to send the money.
+                          </p>
+                        )
+                      }
+                      return null
+                    })()}
                   </div>
                 </div>
 

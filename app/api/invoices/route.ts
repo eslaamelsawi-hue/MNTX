@@ -14,7 +14,7 @@ export async function GET() {
   const admin = createAdminClient()
   const { data, error } = await admin
     .from("invoices")
-    .select("*, invoice_installments(*), payment_methods(name, name_ar, account_details, instructions, instructions_ar)")
+    .select("*, invoice_installments(*), payment_methods(name, name_ar, account_details, instructions, instructions_ar, is_active)")
     .eq("client_email", viewerEmail)
     .order("created_at", { ascending: false })
 
@@ -22,6 +22,13 @@ export async function GET() {
 
   const invoices = (data ?? []).map((inv) => ({
     ...inv,
+    // A method that is switched off, or has no account details yet, is half
+    // configured — showing it would tell the client to pay somewhere that
+    // isn't ready.
+    payment_methods:
+      inv.payment_methods && inv.payment_methods.is_active && inv.payment_methods.account_details
+        ? inv.payment_methods
+        : null,
     invoice_installments: (inv.invoice_installments ?? []).sort(
       (a: { due_date: string }, b: { due_date: string }) => a.due_date.localeCompare(b.due_date)
     ),
