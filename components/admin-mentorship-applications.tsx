@@ -10,7 +10,7 @@ import { StatusPill } from "@/components/status-pill"
 import { MENTORSHIP_SESSIONS, MENTORSHIP_SESSIONS_MAX } from "@/lib/mentorship-sessions"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Loader2, RefreshCw, CheckCircle2, XCircle, Eye, Link as LinkIcon, Tag } from "lucide-react"
+import { Loader2, RefreshCw, CheckCircle2, XCircle, Eye, Link as LinkIcon, Tag, Users } from "lucide-react"
 
 type Application = {
   id: string
@@ -58,6 +58,16 @@ type Application = {
   created_at: string
 }
 
+/** The intake currently open: which month, how many seats, how many are gone. */
+type SeatStatus = {
+  approvedCount: number
+  seatsFull: boolean
+  remaining: number
+  batch: string
+  monthName: string
+  seats: number
+}
+
 /** Whether an approved applicant has paid, read from the order approval created. */
 function PaymentPill({ app }: { app: Application }) {
   if (app.status !== "approved" || !app.enrollment) return null
@@ -101,6 +111,15 @@ export function AdminMentorshipApplications() {
   const [declineTarget, setDeclineTarget] = useState<Application | null>(null)
   const [declineReason, setDeclineReason] = useState("")
   const [declineError, setDeclineError] = useState("")
+
+  // Which batch is open and how many seats it has — read back from the
+  // applications request, which counts approvals against that batch only.
+  const [seats, setSeats] = useState<SeatStatus | null>(null)
+  const [batchInput, setBatchInput] = useState("")
+  const [seatsInput, setSeatsInput] = useState("")
+  const [batchSaving, setBatchSaving] = useState(false)
+  const [batchMsg, setBatchMsg] = useState("")
+  const [batchError, setBatchError] = useState("")
 
   // Mentorship price + approved-applicant discount, editable here.
   const [priceInput, setPriceInput] = useState("")
@@ -154,6 +173,41 @@ export function AdminMentorshipApplications() {
     }
   }
 
+  /**
+   * Pins the open batch and its seat count. An empty month means "follow the
+   * live month again", which is how it behaved before any batch was pinned.
+   * Approvals are stamped with the batch they were made for, so changing this
+   * opens a fresh intake without touching anyone already in.
+   */
+  const saveBatch = async () => {
+    const batch = batchInput.trim()
+    const count = Number(seatsInput)
+    setBatchError("")
+    setBatchMsg("")
+    if (batch && !/^\d{4}-(0[1-9]|1[0-2])$/.test(batch)) { setBatchError("Pick a month, or clear it to follow the current month."); return }
+    if (!Number.isInteger(count) || count < 0 || count > 100) { setBatchError("Seats must be a whole number between 0 and 100."); return }
+
+    setBatchSaving(true)
+    try {
+      for (const [key, value] of [["mentorship_batch", batch], ["mentorship_batch_seats", String(count)]] as const) {
+        const res = await fetch("/api/admin/settings", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key, value }),
+        })
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}))
+          setBatchError(data.error || "Failed to save.")
+          return
+        }
+      }
+      setBatchMsg("Saved — the apply page updates on its next load.")
+    } finally {
+      setBatchSaving(false)
+      await load()
+    }
+  }
+
   const load = async () => {
     setLoading(true)
     try {
@@ -161,6 +215,12 @@ export function AdminMentorshipApplications() {
       const data = await res.json()
       const list: Application[] = data.applications ?? []
       setApplications(list)
+      if (data.seats) {
+        setSeats(data.seats)
+        // Don't stamp on top of an edit in progress.
+        setBatchInput((prev) => (batchSaving ? prev : data.seats.batch))
+        setSeatsInput((prev) => (batchSaving ? prev : String(data.seats.seats)))
+      }
       setSelected((prev) => (prev ? list.find((a) => a.id === prev.id) ?? prev : prev))
     } finally {
       setLoading(false)
@@ -366,6 +426,85 @@ export function AdminMentorshipApplications() {
 
   return (
     <div className="space-y-4">
+      <Card>
+        <CardContent className="space-y-3 p-4">
+          <div>
+            <h3 className="flex items-center gap-2 font-semibold text-foreground">
+              <Users className="h-4 w-4 text-primary" /> Intake &amp; Seats
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Which batch the apply page is taking applications for, and how many people you&apos;ll accept
+              into it. Only approvals made for the open batch count against these seats, so opening a new
+              one never has to touch anyone already in. The form shuts itself the moment the seats run out.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <Label className="text-xs">Open batch</Label>
+              <Input
+                type="month"
+                value={batchInput}
+                onChange={(e) => { setBatchInput(e.target.value); setBatchMsg("") }}
+                className="h-9"
+              />
+            </div>
+            <div>
+              <Label className="text-xs">Seats</Label>
+              <Input
+                type="number"
+                min="0"
+                max="100"
+                value={seatsInput}
+                onChange={(e) => { setSeatsInput(e.target.value); setBatchMsg("") }}
+                className="h-9"
+              />
+            </div>
+            <div>
+              <Label className="text-xs">Taken</Label>
+              <div className="flex h-9 items-center gap-2 rounded-md border border-border bg-muted/40 px-3 font-mono text-sm">
+                {seats ? (
+                  <>
+                    <span className={seats.seatsFull ? "font-bold text-destructive" : "font-bold text-primary"}>
+                      {seats.approvedCount}/{seats.seats}
+                    </span>
+                    <span className="font-sans text-xs text-muted-foreground">
+                      {seats.seatsFull ? "— form closed" : `— ${seats.remaining} left`}
+                    </span>
+                  </>
+                ) : (
+                  "—"
+                )}
+              </div>
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {seats ? (
+              <>
+                Applicants see <span className="font-semibold text-foreground" dir="rtl">دفعة {seats.monthName}</span>
+                {batchInput ? " — pinned." : " — following the current month."}
+              </>
+            ) : null}
+          </p>
+          {batchError && <p className="text-sm text-destructive">{batchError}</p>}
+          {batchMsg && <p className="text-sm text-emerald-400">{batchMsg}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={saveBatch} disabled={batchSaving} className="gap-1.5">
+              {batchSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Save Intake
+            </Button>
+            {batchInput && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={batchSaving}
+                onClick={() => { setBatchInput(""); setBatchMsg("") }}
+              >
+                Follow the current month
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardContent className="space-y-3 p-4">
           <div>

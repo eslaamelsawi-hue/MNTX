@@ -204,7 +204,11 @@ export async function GET() {
     }
   })
 
-  return NextResponse.json({ applications })
+  // Which batch is open, how many seats it has and how many are taken — so
+  // the admin panel can show and edit the intake without a second request.
+  const seats = await getApprovedSeatsStatus()
+
+  return NextResponse.json({ applications, seats })
 }
 
 export async function PATCH(request: NextRequest) {

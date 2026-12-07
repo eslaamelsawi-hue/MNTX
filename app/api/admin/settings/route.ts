@@ -23,6 +23,9 @@ const ALLOWED_KEYS = [
   "mentorship_batch_seats",
 ]
 
+/** Keys where an empty string is a real setting, not a missing one. */
+const CLEARABLE_KEYS = ["mentorship_batch"]
+
 const BOOLEAN_KEYS = [
   "subscriptions_open",
   "payment_okx_enabled",
@@ -109,7 +112,9 @@ async function upsertSetting(req: NextRequest) {
     return NextResponse.json({ error: "Invalid key" }, { status: 400 })
   }
 
-  if (value === undefined || value === null || value === "") {
+  // An empty value is meaningful for a few keys — clearing the pinned batch
+  // puts it back to following the live month. Everywhere else it's a mistake.
+  if (value === undefined || value === null || (value === "" && !CLEARABLE_KEYS.includes(key))) {
     return NextResponse.json({ error: "Value is required" }, { status: 400 })
   }
 

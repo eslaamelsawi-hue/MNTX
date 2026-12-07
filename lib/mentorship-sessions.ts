@@ -3,7 +3,7 @@
  * The apply page and checkout show this number, and paying grants exactly
  * this many session hours, so the promise and the grant can't drift apart.
  */
-export const MENTORSHIP_SESSIONS = 7
+export const MENTORSHIP_SESSIONS = 6
 
 /** An admin may grant more or fewer when approving, within this range. */
 export const MENTORSHIP_SESSIONS_MAX = 24
