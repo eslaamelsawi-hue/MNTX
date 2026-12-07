@@ -16,10 +16,16 @@ type Installment = { id: string; invoice_id: string; amount: number; due_date: s
 type Invoice = {
   id: string; client_email: string; client_name: string; title: string
   total_amount: number; currency: string; status: string; notes: string | null
+  description?: string | null; reference?: string | null; payment_method_id?: string | null
+  items?: { label: string; amount: number | string }[] | null
   created_at: string; invoice_installments: Installment[]
 }
 
-const defaultForm = { client_email: "", client_name: "", title: "", total_amount: "", currency: "USD", notes: "", send_email: true }
+const defaultForm = {
+  client_email: "", client_name: "", title: "", total_amount: "", currency: "USD", notes: "",
+  description: "", reference: "", payment_method_id: "", items: [] as { label: string; amount: string }[],
+  send_email: true,
+}
 const defaultSplit = { count: "1", start_date: new Date().toISOString().slice(0, 10) }
 
 function addMonths(dateStr: string, months: number) {
@@ -34,6 +40,7 @@ export function AdminInvoices() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Invoice | null>(null)
   const [form, setForm] = useState(defaultForm)
+  const [methods, setMethods] = useState<{ id: string; name: string; is_active: boolean }[]>([])
   const [paymentType, setPaymentType] = useState<"full" | "installments">("full")
   const [rows, setRows] = useState<{ amount: string; due_date: string }[]>([{ amount: "", due_date: new Date().toISOString().slice(0, 10) }])
   const [split, setSplit] = useState(defaultSplit)
@@ -104,9 +111,28 @@ export function AdminInvoices() {
     setActionLoading(null)
   }
 
+  useEffect(() => {
+    fetch("/api/admin/payment-methods")
+      .then((r) => (r.ok ? r.json() : { methods: [] }))
+      .then((d) => setMethods(d.methods ?? []))
+      .catch(() => setMethods([]))
+  }, [])
+
   const handleEditInvoice = (inv: Invoice) => {
     setEditing(inv)
-    setForm({ client_email: inv.client_email, client_name: inv.client_name, title: inv.title, total_amount: String(inv.total_amount), currency: inv.currency, notes: inv.notes || "", send_email: false })
+    setForm({
+      client_email: inv.client_email,
+      client_name: inv.client_name,
+      title: inv.title,
+      total_amount: String(inv.total_amount),
+      currency: inv.currency,
+      notes: inv.notes || "",
+      description: inv.description || "",
+      reference: inv.reference || "",
+      payment_method_id: inv.payment_method_id || "",
+      items: (inv.items ?? []).map((i) => ({ label: String(i.label ?? ""), amount: String(i.amount ?? "") })),
+      send_email: false,
+    })
     setDialogOpen(true)
   }
 
@@ -118,7 +144,21 @@ export function AdminInvoices() {
       const res = await fetch("/api/admin/invoices", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: editing.id, client_email: form.client_email, client_name: form.client_name, title: form.title, total_amount: form.total_amount, currency: form.currency, notes: form.notes }),
+        body: JSON.stringify({
+          id: editing.id,
+          client_email: form.client_email,
+          client_name: form.client_name,
+          title: form.title,
+          total_amount: form.total_amount,
+          currency: form.currency,
+          notes: form.notes,
+          description: form.description,
+          reference: form.reference,
+          payment_method_id: form.payment_method_id || null,
+          items: form.items
+            .filter((i) => i.label.trim() || i.amount.trim())
+            .map((i) => ({ label: i.label.trim(), amount: Number(i.amount) || 0 })),
+        }),
       })
       const result = await res.json()
       if (!res.ok) {
@@ -262,6 +302,89 @@ export function AdminInvoices() {
                 <div>
                   <Label>Notes</Label>
                   <Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Description — shown to the client on the bill</Label>
+                  <Textarea
+                    value={form.description}
+                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                    rows={3}
+                    placeholder="What this bill covers"
+                  />
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Reference</Label>
+                    <Input
+                      value={form.reference}
+                      onChange={(e) => setForm({ ...form, reference: e.target.value })}
+                      placeholder="Your own bill number"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Pay via</Label>
+                    <select
+                      value={form.payment_method_id}
+                      onChange={(e) => setForm({ ...form, payment_method_id: e.target.value })}
+                      className="h-10 w-full rounded-md border border-border bg-background px-3 text-sm"
+                    >
+                      <option value="">— none —</option>
+                      {methods.map((m) => (
+                        <option key={m.id} value={m.id} disabled={!m.is_active}>
+                          {m.name}
+                          {m.is_active ? "" : " (off)"}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Line items</Label>
+                  {form.items.map((item, idx) => (
+                    <div key={idx} className="flex gap-2">
+                      <Input
+                        value={item.label}
+                        onChange={(e) => {
+                          const items = [...form.items]
+                          items[idx] = { ...items[idx], label: e.target.value }
+                          setForm({ ...form, items })
+                        }}
+                        placeholder="What it is"
+                        className="flex-1"
+                      />
+                      <Input
+                        type="number"
+                        value={item.amount}
+                        onChange={(e) => {
+                          const items = [...form.items]
+                          items[idx] = { ...items[idx], amount: e.target.value }
+                          setForm({ ...form, items })
+                        }}
+                        placeholder="0"
+                        className="w-28"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-10 border-red-500/30 text-red-400 hover:bg-red-500/10"
+                        onClick={() => setForm({ ...form, items: form.items.filter((_, i) => i !== idx) })}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  ))}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setForm({ ...form, items: [...form.items, { label: "", amount: "" }] })}
+                  >
+                    <Plus className="mr-1 h-3.5 w-3.5" /> Add line
+                  </Button>
                 </div>
 
                 {!editing && (

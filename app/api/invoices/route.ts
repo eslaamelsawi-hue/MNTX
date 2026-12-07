@@ -14,7 +14,7 @@ export async function GET() {
   const admin = createAdminClient()
   const { data, error } = await admin
     .from("invoices")
-    .select("*, invoice_installments(*)")
+    .select("*, invoice_installments(*), payment_methods(name, name_ar, account_details, instructions, instructions_ar)")
     .eq("client_email", viewerEmail)
     .order("created_at", { ascending: false })
 

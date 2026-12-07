@@ -78,7 +78,12 @@ export async function PATCH(req: NextRequest) {
   const body = await req.json()
   const { id, ...updates } = body
   if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 })
-  const allowed = ["client_name", "client_email", "title", "total_amount", "currency", "status", "notes"]
+  const allowed = [
+    "client_name", "client_email", "title", "total_amount", "currency", "status", "notes",
+    // Added so a bill can carry its own detail rather than cramming
+    // everything into the title.
+    "description", "items", "reference", "payment_method_id",
+  ]
   const filtered: Record<string, unknown> = {}
   for (const key of allowed) { if (key in updates) filtered[key] = updates[key] }
   if (filtered.client_email) filtered.client_email = (filtered.client_email as string).toLowerCase().trim()

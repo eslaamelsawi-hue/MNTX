@@ -25,6 +25,7 @@ import { AdminDiscountOffers } from "@/components/admin-discount-offers"
 import { AdminMentorshipApplications } from "@/components/admin-mentorship-applications"
 import { AdminCustomMentorship } from "@/components/admin-custom-mentorship"
 import { AdminUsers } from "@/components/admin-users"
+import { AdminPaymentMethods } from "@/components/admin-payment-methods"
 import { AdminPaymentSettings } from "@/components/admin-payment-settings"
 import { StatusPill } from "@/components/status-pill"
 import { AdminCourses } from "@/components/admin-courses"
@@ -56,6 +57,7 @@ import {
   Upload,
   ShoppingCart,
   Sparkles,
+  Wallet,
   DollarSign,
   Mail,
   Copy,
@@ -1099,6 +1101,7 @@ export function AdminDashboard() {
     { label: "Commerce", items: [
       { value: "orders", label: "Orders", icon: ShoppingCart },
       { value: "coupons", label: "Coupons", icon: Tag },
+      { value: "payment-methods", label: "Payment Methods", icon: Wallet },
       { value: "discount-offers", label: "Discount Offers", icon: Gift },
       { value: "mentorship-applications", label: "Mentorship Applications", icon: UserCheck },
       { value: "custom-mentorship", label: "Custom Mentorship", icon: Sparkles },
@@ -2770,6 +2773,11 @@ export function AdminDashboard() {
           {/* Mentorship Applications Tab */}
           <TabsContent value="mentorship-applications" className="space-y-4">
             <AdminMentorshipApplications />
+          </TabsContent>
+
+          {/* Payment Methods Tab */}
+          <TabsContent value="payment-methods" className="space-y-4">
+            <AdminPaymentMethods />
           </TabsContent>
 
           {/* Users Tab */}
