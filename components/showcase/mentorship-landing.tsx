@@ -37,6 +37,9 @@ function formatPercent(percent: number): string {
 
 const seatWord = (count: number) => (count === 1 ? "مقعد واحد" : `${count} مقاعد`)
 
+/** After "لأول", a bare "مقعد" reads right where "مقعد واحد" doesn't. */
+const afterFirst = (count: number) => (count === 1 ? "مقعد" : `${count} مقاعد`)
+
 /**
  * The small interface drawn inside each feature card. Decorative, and tied to
  * the card's position rather than its words, so editing the copy can't leave
@@ -158,7 +161,7 @@ export function MentorshipLanding({
     discount: formatPercent(discountPercent),
     seats: remaining,
     seatsLabel,
-    introSeats: seatWord(introSeatsLeft),
+    introSeats: afterFirst(introSeatsLeft),
   }
   const t = (template: string) => fill(template, vars)
 
