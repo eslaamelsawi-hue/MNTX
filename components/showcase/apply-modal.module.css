@@ -42,8 +42,13 @@
   margin: auto;
   align-items: start;
 }
+/* The summary sits beside the steps on a wide screen and above them on a
+ * phone, so the DOM keeps it first and the columns are placed explicitly:
+ * the steps take the reading-side column, the summary the far one. */
 @media (min-width: 940px) {
-  .shell { grid-template-columns: 330px 1fr; }
+  .shell { grid-template-columns: 1fr 330px; }
+  .summary { grid-column: 2; grid-row: 1; position: sticky; top: 16px; }
+  .panel { grid-column: 1; grid-row: 1; }
 }
 
 /* ------------------------------------------------------------- summary -- */
