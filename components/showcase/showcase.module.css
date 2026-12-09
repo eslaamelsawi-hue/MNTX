@@ -647,7 +647,7 @@
   overflow: hidden;
   border-radius: 26px;
   padding: clamp(24px, 3.4vw, 36px);
-  background: linear-gradient(155deg, #f0a500 0%, #a86d00 42%, #171310 100%);
+  background: linear-gradient(155deg, #ffc53d 0%, #f0a500 46%, #c07f00 100%);
   box-shadow: 0 30px 60px -36px rgba(0, 0, 0, 0.9), 0 0 60px -30px rgba(240, 165, 0, 0.55);
   color: #140d00;
 }
