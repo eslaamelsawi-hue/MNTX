@@ -83,6 +83,12 @@ export function ApplyModal({
   const [proofRef, setProofRef] = useState("")
   const [submitted, setSubmitted] = useState(false)
   const [copied, setCopied] = useState("")
+  const [redirecting, setRedirecting] = useState(false)
+  const [cardUrl, setCardUrl] = useState("")
+  const [crypto, setCrypto] = useState<{ address: string; chain: string; amount: string } | null>(null)
+
+  /** Card is settled against Whop, so there is nothing for them to send. */
+  const needsProof = method?.kind !== "card"
 
   const dialog = useRef<HTMLDivElement>(null)
   const today = new Intl.DateTimeFormat("ar-EG", { dateStyle: "long" }).format(new Date())
@@ -168,11 +174,10 @@ export function ApplyModal({
       setReserved(data)
       setStep(3)
 
-      // Card and crypto settle on the existing checkout, which already knows
-      // how to talk to every provider. The seat is recorded first, then the
-      // customer is handed over with the one-time code that carries the
-      // discount this page advertises.
-      if (method.kind === "card" || method.kind === "crypto") openCheckout(data)
+      // Each method goes straight to its own payment screen — the customer
+      // has already chosen, so there is nothing left to pick.
+      if (method.kind === "card") void startCardCheckout(data.reference)
+      if (method.kind === "crypto") void loadCryptoAddress(data.couponCode)
     } catch {
       setError("تعذر الاتصال بالسيرفر. اتأكد من النت وحاول تاني.")
     } finally {
@@ -180,11 +185,48 @@ export function ApplyModal({
     }
   }
 
-  const checkoutUrl = (booking: Reserved) =>
-    `/ar/mentorship-checkout?code=${encodeURIComponent(booking.couponCode ?? "")}&email=${encodeURIComponent(email)}`
+  /** Card finishes on Whop's own page, so the whole tab goes there. */
+  const startCardCheckout = async (reference: string) => {
+    setRedirecting(true)
+    setError("")
+    try {
+      const res = await fetch("/api/mentorship/reserve/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.url) {
+        setRedirecting(false)
+        setError(data.error || "تعذر فتح صفحة الدفع بالكارت.")
+        return
+      }
+      setCardUrl(data.url)
+      window.location.href = data.url
+    } catch {
+      setRedirecting(false)
+      setError("تعذر فتح صفحة الدفع بالكارت.")
+    }
+  }
 
-  const openCheckout = (booking: Reserved) => {
-    window.open(checkoutUrl(booking), "_blank", "noopener")
+  /** The USDT deposit address for this seat, shown in place of a checkout. */
+  const loadCryptoAddress = async (couponCode: string | null) => {
+    setError("")
+    try {
+      const res = await fetch("/api/okx-pay", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "coaching", email, telegram, couponCode: couponCode ?? undefined }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.address) {
+        setError(data.error || "تعذر تجهيز عنوان المحفظة. كلّمنا ونبعتهولك.")
+        return
+      }
+      setCrypto({ address: data.address, chain: data.chain ?? "USDT-TRC20", amount: String(data.amount) })
+    } catch {
+      setError("تعذر تجهيز عنوان المحفظة. كلّمنا ونبعتهولك.")
+    }
   }
 
   const submitProof = async () => {
@@ -557,14 +599,31 @@ export function ApplyModal({
                   {method?.kind === "crypto" && (
                     <div className={s.payBox}>
                       <p className={s.payTitle}>إيداع USDT · شبكة TRON (TRC20)</p>
-                      <p className={s.payAmount} dir="ltr">{reserved.amountUsd} USDT</p>
-                      <p className={s.payNote}>
-                        فتحنا لك صفحة الدفع في تاب جديد — هتلاقي فيها عنوان المحفظة. ابعت المبلغ على
-                        شبكة TRC20 بس، أي شبكة تانية الفلوس هتضيع. وبعدين اكتب رقم العملية (TX hash) تحت.
-                      </p>
-                      <button type="button" className={s.payLink} onClick={() => openCheckout(reserved)}>
-                        افتح صفحة الدفع بالكريبتو
-                      </button>
+                      <p className={s.payAmount} dir="ltr">{crypto?.amount ?? reserved.amountUsd} USDT</p>
+                      {crypto ? (
+                        <>
+                          <p className={s.warnLine}>
+                            ⚠ ابعت على شبكة <b dir="ltr">TRC20</b> بس. أي شبكة تانية الفلوس هتضيع.
+                          </p>
+                          <div className={s.copyRow}>
+                            <code dir="ltr">{crypto.address}</code>
+                            <button type="button" onClick={() => copy(crypto.address, "addr")}>
+                              {copied === "addr" ? "تم النسخ" : "نسخ"}
+                            </button>
+                          </div>
+                          <div className={s.copyRow}>
+                            <code dir="ltr">{crypto.amount}</code>
+                            <button type="button" onClick={() => copy(crypto.amount, "amt")}>
+                              {copied === "amt" ? "تم النسخ" : "نسخ المبلغ"}
+                            </button>
+                          </div>
+                          <p className={s.payNote}>
+                            ابعت المبلغ ده بالظبط بالكسور، وبعدين اكتب رقم العملية (TX hash) تحت.
+                          </p>
+                        </>
+                      ) : (
+                        <p className={s.payNote}>جارٍ تجهيز عنوان المحفظة…</p>
+                      )}
                     </div>
                   )}
 
@@ -573,36 +632,57 @@ export function ApplyModal({
                       <p className={s.payTitle}>الدفع بالكارت</p>
                       <p className={s.payAmount} dir="ltr">${reserved.amountUsd}</p>
                       <p className={s.payNote}>
-                        فتحنا لك صفحة الدفع في تاب جديد. لو مفتحتش، اضغط الزر تحت. بعد ما تخلص الدفع،
-                        اكتب رقم العملية أو ارفع صورة الإيصال عشان نأكّد مقعدك.
+                        {redirecting
+                          ? "بنحوّلك لصفحة الدفع الآمنة… متقفلش الصفحة."
+                          : "اضغط عشان تكمّل الدفع بالكارت. بعد الدفع هنتأكد منه أوتوماتيك ونأكّد مقعدك فورًا — مش هنطلب منك أي إثبات."}
                       </p>
-                      <button type="button" className={s.payLink} onClick={() => openCheckout(reserved)}>
-                        افتح صفحة الدفع بالكارت
-                      </button>
+                      {cardUrl ? (
+                        <a className={s.payLink} href={cardUrl}>
+                          كمّل الدفع بالكارت
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          className={s.payLink}
+                          disabled={redirecting}
+                          onClick={() => startCardCheckout(reserved.reference)}
+                        >
+                          {redirecting ? "جارٍ التحويل…" : "ادفع بالكارت"}
+                        </button>
+                      )}
                     </div>
                   )}
 
-                  <p className={s.legend}>إثبات الدفع</p>
-                  <label className={s.field}>
-                    <span>لقطة شاشة للتحويل</span>
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/heic,application/pdf"
-                      onChange={(e) => setProofFile(e.target.files?.[0] ?? null)}
-                    />
-                  </label>
-                  <label className={s.field}>
-                    <span>أو رقم العملية / TX hash</span>
-                    <input value={proofRef} onChange={(e) => setProofRef(e.target.value)} dir="ltr" />
-                  </label>
+                  {needsProof && (
+                    <>
+                      <p className={s.legend}>إثبات الدفع</p>
+                      <label className={s.field}>
+                        <span>لقطة شاشة للتحويل</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/heic,application/pdf"
+                          onChange={(e) => setProofFile(e.target.files?.[0] ?? null)}
+                        />
+                      </label>
+                      <label className={s.field}>
+                        <span>{method?.kind === "crypto" ? "أو رقم العملية (TX hash)" : "أو رقم العملية"}</span>
+                        <input value={proofRef} onChange={(e) => setProofRef(e.target.value)} dir="ltr" />
+                      </label>
+                    </>
+                  )}
 
                   {error && <p className={s.error}>{error}</p>}
-                  <button type="button" className={s.cta} onClick={submitProof} disabled={busy}>
-                    {busy ? "جارٍ الإرسال…" : "أرسل إثبات الدفع"} <span aria-hidden="true">←</span>
-                  </button>
-                  <p className={s.payNote}>
-                    مقعدك محجوز لحد ما نراجع الدفع. مش بيتأكد غير بعد ما نشوف التحويل بنفسنا.
-                  </p>
+
+                  {needsProof && (
+                    <>
+                      <button type="button" className={s.cta} onClick={submitProof} disabled={busy}>
+                        {busy ? "جارٍ الإرسال…" : "أرسل إثبات الدفع"} <span aria-hidden="true">←</span>
+                      </button>
+                      <p className={s.payNote}>
+                        مقعدك محجوز لحد ما نراجع الدفع. مش بيتأكد غير بعد ما نشوف التحويل بنفسنا.
+                      </p>
+                    </>
+                  )}
                 </>
               )}
 

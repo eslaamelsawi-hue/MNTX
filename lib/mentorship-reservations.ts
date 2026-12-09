@@ -61,3 +61,33 @@ export async function mintReservationCoupon(discountPercent: number): Promise<st
   }
   return null
 }
+
+/** The welcome mail a confirmed seat gets, whoever confirmed it. */
+export function reservationConfirmedEmail(
+  name: string,
+  reference: string,
+  sessions: number | null
+): string {
+  return `
+  <div dir="rtl" style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #0a0a0a; color: #f5f5f5;">
+    <div style="text-align: center; padding: 20px 0; border-bottom: 2px solid #d4a017;">
+      <h1 style="color: #d4a017; margin: 0;">تم تأكيد مقعدك 🎉</h1>
+    </div>
+    <div style="padding: 24px 0;">
+      <p>أهلاً ${name}،</p>
+      <p>وصلنا الدفع وأكّدنا مقعدك في المينتورشيب الفردي.</p>
+      <p style="background:#1a1a1a;border-right:4px solid #d4a017;padding:14px;border-radius:8px;">
+        رقم الإيصال: <strong>${reference}</strong><br>
+        ${sessions ? `عدد الجلسات: <strong>${sessions}</strong>` : ""}
+      </p>
+      <p>الخطوة الجاية: سجّل حسابك في لوحة التحكم عشان تتابع جلساتك وتسجيلاتك من مكان واحد.</p>
+      <p style="text-align:center;margin:28px 0;">
+        <a href="https://mentixtrading.com/ar/register"
+           style="background:#d4a017;color:#0a0a0a;padding:14px 28px;border-radius:10px;text-decoration:none;font-weight:bold;">
+          سجّل حسابك الآن
+        </a>
+      </p>
+      <p style="color:#888;font-size:13px;">سجّل بنفس البريد الإلكتروني ده عشان نربط مقعدك بحسابك.</p>
+    </div>
+  </div>`
+}

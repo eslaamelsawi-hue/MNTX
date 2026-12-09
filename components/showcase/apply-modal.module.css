@@ -427,3 +427,18 @@
 @media (prefers-reduced-motion: reduce) {
   .cta, .close { transition: none; }
 }
+
+/* The one line on the crypto screen that must not be skimmed past. */
+.warnLine {
+  margin: 14px 0 0;
+  padding: 10px 13px;
+  border-radius: 11px;
+  border: 1px solid rgba(194, 65, 12, 0.4);
+  background: rgba(194, 65, 12, 0.12);
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--danger);
+}
+.warnLine b { color: var(--gold-200); }
+
+.payLink:disabled { opacity: 0.6; cursor: not-allowed; }
