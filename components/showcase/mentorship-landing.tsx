@@ -7,6 +7,25 @@ import { MENTORSHIP_SESSIONS } from "@/lib/mentorship-sessions"
 import { ShowcaseFx } from "@/components/showcase/showcase-fx"
 import s from "@/components/showcase/showcase.module.css"
 
+function LockIcon() {
+  return (
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="4.5" y="11" width="15" height="10" rx="2" />
+      <path d="M8 11V7.5a4 4 0 0 1 8 0V11" />
+    </svg>
+  )
+}
+
 /** One live session a week, so the programme's length follows the session count. */
 const WEEKS = MENTORSHIP_SESSIONS
 
@@ -32,6 +51,24 @@ const TICKER = [
   "إدارة مخاطر على مقاس حسابك",
   "مجتمع خاص مدى الحياة",
   "MENTIX TRADING",
+]
+
+/**
+ * The last two cards name nothing: the perks are real, but held back as a
+ * reveal. Everything about them lives here so the teasers can be swapped for
+ * the real cards the moment they're announced.
+ */
+const LOCKED: { cipher: string; teaser: string; barWidth: number }[] = [
+  {
+    cipher: "REVEAL SOON",
+    teaser: "مفاجأة دفعة يناير. مش هنكشفها هنا.",
+    barWidth: 128,
+  },
+  {
+    cipher: "CLASSIFIED",
+    teaser: "ميزة مقفولة. بتتكشف للمقبولين الأول.",
+    barWidth: 104,
+  },
 ]
 
 /** Prop firms the certificates below actually come from. */
@@ -296,29 +333,23 @@ export function MentorshipLanding({
               </div>
             </article>
 
-            <article className={`${s.card} reveal`} data-card data-reveal>
-              <div className={s.mock} aria-hidden="true">
-                <div className={s.mRow}><span className={s.mL}><span className={s.mIco}>⚡</span>طلبك</span><span className={s.tag}>أولوية</span></div>
-                <div className={`${s.mRow} ${s.q}`}><span>باقي الطلبات</span></div>
-                <div className={`${s.mRow} ${s.q}`}><span>باقي الطلبات</span></div>
-              </div>
-              <div className={s.cardB}>
-                <h3>أولوية في كل حاجة</h3>
-                <p>في بداية المينتورشيب، وفي مراجعة صفقاتك، وفي سرعة الرد عليك.</p>
-              </div>
-            </article>
-
-            <article className={`${s.card} reveal`} data-card data-reveal>
-              <div className={s.mock} aria-hidden="true">
-                <div className={s.chk}><i>✓</i>كورس المستوى الأول كامل</div>
-                <div className={s.chk}><i>✓</i>القسم المدفوع في الديسكورد</div>
-                <div className={s.chk}><i>✓</i>مواد وأدوات إضافية</div>
-              </div>
-              <div className={s.cardB}>
-                <h3>داخلة معاك مجانًا</h3>
-                <p>حاجات بتتباع لوحدها، بتاخدها مع الباقة من غير أي تكلفة زيادة.</p>
-              </div>
-            </article>
+            {LOCKED.map((item) => (
+              <article key={item.cipher} className={`${s.card} ${s.locked} reveal`} data-card data-reveal>
+                <div className={s.mock} aria-hidden="true">
+                  <span className={s.lockIco}>
+                    <LockIcon />
+                  </span>
+                  <span className={s.cipher}>{item.cipher}</span>
+                </div>
+                <div className={s.cardB}>
+                  <h3>
+                    <span className={s.bar} style={{ width: item.barWidth }} />
+                    <span className="sr-only">ميزة لم تُكشف بعد</span>
+                  </h3>
+                  <p>{item.teaser}</p>
+                </div>
+              </article>
+            ))}
           </div>
         </div>
       </section>

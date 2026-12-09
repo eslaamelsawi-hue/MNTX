@@ -571,6 +571,47 @@
   margin-inline-start: -6px;
 }
 
+/* The two teasers at the end of the list: the perk is real, but it isn't
+ * named here — a hatched panel, a lock and a redacted title stand in for it. */
+.locked .mock {
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 183, 0, 0.05) 0 10px,
+      transparent 10px 22px
+    ),
+    linear-gradient(180deg, var(--surface-2), rgba(10, 10, 10, 0.75));
+}
+.lockIco {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: rgba(255, 183, 0, 0.12);
+  border: 1px solid var(--line-strong);
+  color: var(--gold);
+}
+.cipher {
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.3em;
+  color: var(--gold);
+  direction: ltr;
+  text-indent: 0.3em;
+}
+.bar {
+  display: block;
+  height: 13px;
+  max-width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(246, 244, 241, 0.42), rgba(246, 244, 241, 0.12));
+}
+.locked .cardB h3 { display: flex; }
+
 /* ------------------------------------------------------------- results -- */
 
 .firms {
