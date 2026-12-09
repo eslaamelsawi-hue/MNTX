@@ -77,7 +77,10 @@ function PerkCard({ group }: { group: PerkGroup }) {
           <Icon className="h-5 w-5 text-primary" />
         </div>
         {group.badge && (
-          <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+          <span
+            dir="auto"
+            className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary"
+          >
             {group.badge}
           </span>
         )}
@@ -158,7 +161,7 @@ export function MentorshipShowcase({
         <section className="text-center">
           <SeatBadge batchMonth={batchMonth} remaining={remaining} seatsFull={seatsFull} />
 
-          <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-extrabold leading-[1.15] text-balance md:text-6xl">
+          <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-extrabold leading-[1.3] text-balance md:text-6xl">
             مينتورشيب <span className="text-primary">فردي</span> — تتدرّب تحت إشراف مباشر، مش لوحدك
           </h1>
 

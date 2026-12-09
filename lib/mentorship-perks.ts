@@ -28,6 +28,10 @@ export type PerkGroup = {
   wide?: boolean
 }
 
+/**
+ * Order matters: the wide group spans two columns, so it has to start a row or
+ * auto-placement wraps it and leaves a hole where it wouldn't fit.
+ */
 export const PERK_GROUPS: PerkGroup[] = [
   {
     id: "program",
@@ -60,6 +64,18 @@ export const PERK_GROUPS: PerkGroup[] = [
     ],
   },
   {
+    id: "priority",
+    icon: "priority",
+    title: "أولوية في كل شيء",
+    tagline: "طلبك قبل غيره، في كل حاجة.",
+    items: [
+      "أولوية في بدء المينتورشيب والتجهيز لها",
+      "دعم بأولوية",
+      "أولوية في مراجعة صفقاتك",
+      "ردود أسرع",
+    ],
+  },
+  {
     id: "trading",
     icon: "chart",
     title: "التداول والتعليم",
@@ -87,18 +103,6 @@ export const PERK_GROUPS: PerkGroup[] = [
       "عضوية في المجتمع الخاص والحصري على ديسكورد",
       "تواصل مع متداولين جادين",
       "وصول مدى الحياة",
-    ],
-  },
-  {
-    id: "priority",
-    icon: "priority",
-    title: "أولوية في كل شيء",
-    tagline: "طلبك قبل غيره، في كل حاجة.",
-    items: [
-      "أولوية في بدء المينتورشيب والتجهيز لها",
-      "دعم بأولوية",
-      "أولوية في مراجعة صفقاتك",
-      "ردود أسرع",
     ],
   },
   {
