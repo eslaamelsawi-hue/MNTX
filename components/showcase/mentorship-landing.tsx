@@ -2,11 +2,114 @@ import Image from "next/image"
 import { TrendingUp } from "lucide-react"
 import { alexandria } from "@/lib/fonts"
 import { CERTIFICATES } from "@/lib/certificates"
-import { FAQ } from "@/lib/mentorship-perks"
 import { MENTORSHIP_SESSIONS } from "@/lib/mentorship-sessions"
 import { ShowcaseFx } from "@/components/showcase/showcase-fx"
 import { ApplyLauncher } from "@/components/showcase/apply-launcher"
+import { fill, type LandingContent } from "@/lib/landing-content"
 import s from "@/components/showcase/showcase.module.css"
+
+/** One live session a week, so the programme's length follows the session count. */
+const WEEKS = MENTORSHIP_SESSIONS
+
+export type LandingProps = {
+  /** "يناير" — the batch the booking form is currently taking. */
+  batchMonth: string
+  /** Seats left in that batch; 0 means the form is shut. */
+  remaining: number
+  seatsFull: boolean
+  /** List price and what a seat actually costs right now. */
+  price: number
+  discountedPrice: number
+  discountPercent: number
+  /** True while the opening offer on this batch is still available. */
+  isIntro?: boolean
+  introSeatsLeft?: number
+  /** What a seat costs once that offer runs out. */
+  standardPrice?: number
+  /** Every word on the page, as an admin has it saved. */
+  content: LandingContent
+}
+
+/** 41.666…% reads as 41.7%; a round number stays round. */
+function formatPercent(percent: number): string {
+  return Number.isInteger(percent) ? String(percent) : percent.toFixed(1)
+}
+
+const seatWord = (count: number) => (count === 1 ? "مقعد واحد" : `${count} مقاعد`)
+
+/**
+ * The small interface drawn inside each feature card. Decorative, and tied to
+ * the card's position rather than its words, so editing the copy can't leave
+ * a card describing one thing and picturing another.
+ */
+function CardMock({ index }: { index: number }) {
+  switch (index) {
+    case 0:
+      return (
+        <div className={s.mock} aria-hidden="true">
+          <div className={s.mRow}>
+            <span className={s.mL}><span className={s.mIco}>▶</span>جلسة <span className={s.ltr}>1:1</span></span>
+            <span className={s.live}><span className={s.ldot} />LIVE</span>
+          </div>
+          <div className={`${s.mRow} ${s.q}`}><span className={s.mL}><span className={`${s.mIco} ${s.dim}`}>✎</span>ملاحظاتك</span></div>
+          <div className={`${s.mRow} ${s.q}`}><span className={s.mL}><span className={`${s.mIco} ${s.dim}`}>◷</span>الخطوة الجاية</span></div>
+        </div>
+      )
+    case 1:
+      return (
+        <div className={s.mock} aria-hidden="true">
+          <div className={s.mK}><span>مراجعة صفقة</span><b>#412</b></div>
+          <div className={s.mRow}><span>الدخول</span><span className={s.tag}>✓ نظيف</span></div>
+          <div className={s.mRow}><span>الستوب</span><span className={s.tag}>✓ نظيف</span></div>
+          <div className={s.mRow}><span>الصبر</span><span className={`${s.tag} ${s.wip}`}>محتاج شغل</span></div>
+        </div>
+      )
+    case 2:
+      return (
+        <div className={s.mock} aria-hidden="true">
+          <div className={s.mK}><span>المخاطرة اليومية</span><b>الحد</b></div>
+          <div className={s.mBar}><i style={{ width: "52%" }} /></div>
+          <div className={s.mRow} style={{ marginTop: 6 }}><span>خلاص لليوم</span><span className={s.tag}>✓ ملتزم</span></div>
+        </div>
+      )
+    case 3:
+      return (
+        <div className={s.mock} aria-hidden="true">
+          <div className={s.chk}><i>✓</i>التزمت بالخطة</div>
+          <div className={s.chk}><i>✓</i>من غير صفقات انتقامية</div>
+          <div className={s.chk}><i>✓</i>وقفت عند الحد</div>
+        </div>
+      )
+    case 4:
+      return (
+        <div className={s.mock} aria-hidden="true">
+          <div className={s.mK}><span>هدف الربح</span><b className={s.ltr}>72%</b></div>
+          <div className={s.mBar}><i style={{ width: "72%" }} /></div>
+          <div className={s.mK} style={{ marginTop: 6 }}><span>أقصى تراجع</span><span className={s.tag}>آمن</span></div>
+          <div className={`${s.mBar} ${s.dim}`}><i style={{ width: "22%" }} /></div>
+        </div>
+      )
+    case 5:
+      return (
+        <div className={s.mock} aria-hidden="true">
+          <div className={`${s.chan} ${s.act}`}>
+            <span>📈 النقاش</span>
+            <span className={s.avs}><span /><span /><span /></span>
+          </div>
+          <div className={s.chan}><span>🏆 النتائج</span></div>
+          <div className={s.chan}><span>🔒 خاص بالمينتورشيب</span></div>
+        </div>
+      )
+    default:
+      return (
+        <div className={s.mock} aria-hidden="true">
+          <div className={s.mRow}><span className={s.mL}><span className={s.mIco}>⚡</span>طلبك</span><span className={s.tag}>أولوية</span></div>
+          <div className={`${s.mRow} ${s.q}`}><span>باقي الطلبات</span></div>
+          <div className={`${s.mRow} ${s.q}`}><span>باقي الطلبات</span></div>
+        </div>
+      )
+  }
+}
 
 function LockIcon() {
   return (
@@ -27,83 +130,8 @@ function LockIcon() {
   )
 }
 
-/** One live session a week, so the programme's length follows the session count. */
-const WEEKS = MENTORSHIP_SESSIONS
-
-export type LandingProps = {
-  /** "يناير" — the batch the apply form is currently taking. */
-  batchMonth: string
-  /** Seats left in that batch; 0 means the form is shut. */
-  remaining: number
-  seatsFull: boolean
-  /** List price and what a seat actually costs right now. */
-  price: number
-  discountedPrice: number
-  discountPercent: number
-  /** True while the opening offer on this batch is still available. */
-  isIntro?: boolean
-  introSeatsLeft?: number
-  /** What a seat costs once that offer runs out. */
-  standardPrice?: number
-}
-
-/** 41.666…% reads as 41.7%; a round number stays round. */
-function formatPercent(percent: number): string {
-  return Number.isInteger(percent) ? String(percent) : percent.toFixed(1)
-}
-
-const seatWord = (count: number) => (count === 1 ? "مقعد" : `${count} مقاعد`)
-
-const TICKER = [
-  "دفعة مفتوحة",
-  "مقاعد محدودة",
-  "متابعة فردية بالكامل",
-  "1-ON-1",
-  "جلسات مباشرة أسبوعية",
-  "مراجعة صفقاتك",
-  "إدارة مخاطر على مقاس حسابك",
-  "مجتمع خاص مدى الحياة",
-  "MENTIX TRADING",
-]
-
-/**
- * The last two cards name nothing: the perks are real, but held back as a
- * reveal. Everything about them lives here so the teasers can be swapped for
- * the real cards the moment they're announced.
- */
-const LOCKED: { cipher: string; teaser: string; barWidth: number }[] = [
-  {
-    cipher: "REVEAL SOON",
-    teaser: "مفاجأة دفعة يناير. مش هنكشفها هنا.",
-    barWidth: 128,
-  },
-  {
-    cipher: "CLASSIFIED",
-    teaser: "ميزة مقفولة. بتتكشف للمقبولين الأول.",
-    barWidth: 104,
-  },
-]
-
-/**
- * Whether a ticker item is Latin throughout. An item like "1-ON-1" has to be
- * laid out left-to-right: given RTL, the bidi algorithm splits it around the
- * letters and renders it as "ON-1-1".
- */
-const isLatin = (text: string) => !/[\u0600-\u06FF]/.test(text)
-
-/** Prop firms the certificates below actually come from. */
-const FIRMS = ["Alpha Capital", "My Funded Futures", "Maven Trading", "Lucid Trading", "Tradeify"]
-
-const COMPARE: { label: string; alone: boolean; withUs: boolean }[] = [
-  { label: "استراتيجية مكتوبة وواضحة", alone: false, withUs: true },
-  { label: "نظام إدارة مخاطر على مقاس حسابك", alone: false, withUs: true },
-  { label: "حد يومي للخسارة بتلتزم بيه", alone: false, withUs: true },
-  { label: "حد يراجع صفقاتك ويقولك الغلط فين", alone: false, withUs: true },
-  { label: "متابعة أسبوعية لتقدّمك", alone: false, withUs: true },
-  { label: "خطة لتكبير الحساب بالتدريج", alone: false, withUs: true },
-  { label: "مجتمع متداولين جادين", alone: false, withUs: true },
-  { label: "تجرّب وتخسر لحد ما تتعلم", alone: true, withUs: false },
-]
+/** Latin-only ticker items are laid out left-to-right; see the ticker CSS. */
+const isLatin = (text: string) => !/[؀-ۿ]/.test(text)
 
 export function MentorshipLanding({
   batchMonth,
@@ -115,8 +143,33 @@ export function MentorshipLanding({
   isIntro = false,
   introSeatsLeft = 0,
   standardPrice = discountedPrice,
+  content,
 }: LandingProps) {
-  const seatsLabel = remaining === 1 ? "مقعد واحد" : `${remaining} مقاعد`
+  const seatsLabel = seatWord(remaining)
+
+  // What a {placeholder} in the saved copy stands for.
+  const vars = {
+    month: batchMonth,
+    sessions: MENTORSHIP_SESSIONS,
+    weeks: WEEKS,
+    price: `$${discountedPrice}`,
+    listPrice: `$${price}`,
+    standardPrice: `$${standardPrice}`,
+    discount: formatPercent(discountPercent),
+    seats: remaining,
+    seatsLabel,
+    introSeats: seatWord(introSeatsLeft),
+  }
+  const t = (template: string) => fill(template, vars)
+
+  const { nav, hero, ticker, features, results, mentor, program, faq, closing, footer } = content
+
+  const stats = [
+    { value: String(WEEKS), label: hero.stats.weeks },
+    { value: String(MENTORSHIP_SESSIONS), label: hero.stats.sessions },
+    { value: "1-1", label: hero.stats.oneToOne },
+    { value: "∞", label: hero.stats.lifetime },
+  ]
 
   return (
     <div dir="rtl" lang="ar" data-showcase className={`${alexandria.className} ${s.page}`}>
@@ -140,19 +193,15 @@ export function MentorshipLanding({
             Mentix
           </a>
           <div className={s.links}>
-            <a href="#inside">المميزات</a>
-            <a href="#results">النتائج</a>
-            <a href="#join">البرنامج</a>
-            <a href="#faq">الأسئلة</a>
+            <a href="#inside">{nav.features}</a>
+            <a href="#results">{nav.results}</a>
+            <a href="#join">{nav.program}</a>
+            <a href="#faq">{nav.faq}</a>
           </div>
           {seatsFull ? (
-            <a href="#join" className={`${s.pill} ${s.pillGhost}`}>
-              الدفعة اكتملت
-            </a>
+            <a href="#join" className={`${s.pill} ${s.pillGhost}`}>{nav.ctaFull}</a>
           ) : (
-            <a href="/apply" data-apply className={s.pill}>
-              قدّم الآن
-            </a>
+            <a href="/apply" data-apply className={s.pill}>{nav.cta}</a>
           )}
         </div>
       </nav>
@@ -169,50 +218,38 @@ export function MentorshipLanding({
         <div className={s.wrap}>
           <div className={s.heroGrid}>
             <div>
-              <p className={`${s.eyebrow} reveal`} data-reveal>
-                MENTIX · 1-ON-1 MENTORSHIP
-              </p>
+              <p className={`${s.eyebrow} reveal`} data-reveal>{hero.eyebrow}</p>
 
               <h1 className={`${s.h1} reveal`} data-reveal>
-                دفعة {batchMonth} <em>{seatsFull ? "اكتملت" : "مفتوحة"}</em>
+                {t(hero.headline)} <em>{seatsFull ? hero.fullWord : hero.openWord}</em>
                 <span className={s.dot}>.</span>
               </h1>
 
-              <p className={`${s.lead} reveal`} data-reveal>
-                مينتورشيب فردي بالكامل: {MENTORSHIP_SESSIONS} جلسات مباشرة معايا، واحدة كل أسبوع. نراجع صفقاتك
-                صفقة صفقة، نظبط إدارة المخاطر على حسابك إنت، ونصلّح طريقة تفكيرك وإنت بتتداول — مش فيديوهات
-                تتفرج عليها لوحدك.
-              </p>
+              <p className={`${s.lead} reveal`} data-reveal>{t(hero.lead)}</p>
 
               <div className={`${s.tagline} reveal`} data-reveal>
-                <span>تتعلّم</span>
-                <span>تطبّق</span>
-                <span>تراجع صفقاتك</span>
-                <span>تلتزم</span>
+                {hero.tags.map((tag) => (
+                  <span key={tag}>{tag}</span>
+                ))}
               </div>
 
               {isIntro && !seatsFull && (
-                <p className={`${s.introLine} reveal`} data-reveal>
-                  <b dir="ltr">${discountedPrice}</b> لأول {seatWord(introSeatsLeft)} بس — وبعدها بيرجع{" "}
-                  <b dir="ltr">${standardPrice}</b>.
-                </p>
+                <p className={`${s.introLine} reveal`} data-reveal>{t(hero.introLine)}</p>
               )}
 
               <div className={`${s.ctas} reveal`} data-reveal>
                 {seatsFull ? (
                   <a href="#join" className={s.btnMain}>
-                    شوف تفاصيل الدفعة
+                    {hero.ctaPrimaryFull}
                     <span className={s.go} aria-hidden="true">←</span>
                   </a>
                 ) : (
                   <a href="/apply" data-apply className={s.btnMain}>
-                    قدّم مكانك
+                    {hero.ctaPrimary}
                     <span className={s.go} aria-hidden="true">←</span>
                   </a>
                 )}
-                <a href="#inside" className={s.btnLink}>
-                  إيه اللي هتاخده؟
-                </a>
+                <a href="#inside" className={s.btnLink}>{hero.ctaSecondary}</a>
               </div>
 
               <div className={`${s.status} reveal`} data-reveal>
@@ -224,7 +261,7 @@ export function MentorshipLanding({
                       <span className={s.ldot} /> OPEN NOW
                     </span>
                   )}
-                  <span>دفعة {batchMonth}</span>
+                  <span>{t(seatsFull ? hero.badgeFull : hero.badgeOpen)}</span>
                 </div>
 
                 <div className={s.statusCells}>
@@ -234,19 +271,15 @@ export function MentorshipLanding({
                   </div>
                   <div className={s.cell}>
                     <b>{MENTORSHIP_SESSIONS}</b>
-                    <span>جلسات فردية</span>
+                    <span>{hero.stats.sessions}</span>
                   </div>
                   <div className={s.cell}>
                     <b>{WEEKS}</b>
-                    <span>أسابيع</span>
+                    <span>{hero.stats.weeks}</span>
                   </div>
                 </div>
 
-                <p className={s.statusNote}>
-                  {seatsFull
-                    ? "التقديم اتقفل لما العدد اكتمل. تابعنا لمعرفة موعد الدفعة القادمة."
-                    : "التقديم بيتقفل أوتوماتيك أول ما العدد يكتمل."}
-                </p>
+                <p className={s.statusNote}>{t(seatsFull ? hero.statusNoteFull : hero.statusNoteOpen)}</p>
               </div>
             </div>
 
@@ -256,9 +289,11 @@ export function MentorshipLanding({
               <div className={s.tile}>
                 <span className={s.tileMark}>M</span>
               </div>
-              <span className={`${s.float} ${s.f1}`}>جلسة 1:1 كل أسبوع</span>
-              <span className={`${s.float} ${s.f2}`}>مراجعة صفقاتك</span>
-              <span className={`${s.float} ${s.f3}`}>مجتمع خاص</span>
+              {hero.floats.slice(0, 3).map((label, i) => (
+                <span key={label} className={`${s.float} ${[s.f1, s.f2, s.f3][i]}`}>
+                  {label}
+                </span>
+              ))}
             </div>
           </div>
         </div>
@@ -269,7 +304,7 @@ export function MentorshipLanding({
         <div className={s.tickerTrack}>
           {[0, 1].map((copy) => (
             <span key={copy}>
-              {TICKER.map((item) => (
+              {ticker.map((item) => (
                 <span key={item} dir={isLatin(item) ? "ltr" : "rtl"} className={s.tickItem}>
                   {item} <i />
                 </span>
@@ -283,97 +318,25 @@ export function MentorshipLanding({
       <section className={s.section} id="inside">
         <div className={s.wrap}>
           <div className={s.head}>
-            <div className={`${s.kicker} reveal`} data-reveal>WHAT YOU GET</div>
+            <div className={`${s.kicker} reveal`} data-reveal>{features.kicker}</div>
             <h2 className={`${s.h2} reveal`} data-reveal>
-              كل اللي هتاخده<span className={s.dot}>.</span>
+              {features.heading}<span className={s.dot}>.</span>
             </h2>
-            <p className={`${s.sub} reveal`} data-reveal>
-              مش كورس مسجّل — ده نظام كامل حواليه حد بيمشي معاك خطوة بخطوة.
-            </p>
+            <p className={`${s.sub} reveal`} data-reveal>{features.sub}</p>
           </div>
 
           <div className={s.grid}>
-            <article className={`${s.card} reveal`} data-card data-reveal>
-              <div className={s.mock} aria-hidden="true">
-                <div className={s.mRow}>
-                  <span className={s.mL}><span className={s.mIco}>▶</span>جلسة <span className={s.ltr}>1:1</span></span>
-                  <span className={s.live}><span className={s.ldot} />LIVE</span>
+            {features.cards.map((card, i) => (
+              <article key={card.title} className={`${s.card} reveal`} data-card data-reveal>
+                <CardMock index={i} />
+                <div className={s.cardB}>
+                  <h3>{card.title}</h3>
+                  <p>{card.body}</p>
                 </div>
-                <div className={`${s.mRow} ${s.q}`}><span className={s.mL}><span className={`${s.mIco} ${s.dim}`}>✎</span>ملاحظاتك</span></div>
-                <div className={`${s.mRow} ${s.q}`}><span className={s.mL}><span className={`${s.mIco} ${s.dim}`}>◷</span>الخطوة الجاية</span></div>
-              </div>
-              <div className={s.cardB}>
-                <h3>جلسات فردية مباشرة</h3>
-                <p>وقت خاص بيك إنت بس كل أسبوع — نراجع اللي حصل، ونحدد خطوتك الجاية.</p>
-              </div>
-            </article>
+              </article>
+            ))}
 
-            <article className={`${s.card} reveal`} data-card data-reveal>
-              <div className={s.mock} aria-hidden="true">
-                <div className={s.mK}><span>مراجعة صفقة</span><b>#412</b></div>
-                <div className={s.mRow}><span>الدخول</span><span className={s.tag}>✓ نظيف</span></div>
-                <div className={s.mRow}><span>الستوب</span><span className={s.tag}>✓ نظيف</span></div>
-                <div className={s.mRow}><span>الصبر</span><span className={`${s.tag} ${s.wip}`}>محتاج شغل</span></div>
-              </div>
-              <div className={s.cardB}>
-                <h3>مراجعة شخصية لصفقاتك</h3>
-                <p>صفقاتك بتتراجع واحدة واحدة، عشان تعرف صح فين وغلط فين — بالظبط.</p>
-              </div>
-            </article>
-
-            <article className={`${s.card} reveal`} data-card data-reveal>
-              <div className={s.mock} aria-hidden="true">
-                <div className={s.mK}><span>المخاطرة اليومية</span><b>الحد</b></div>
-                <div className={s.mBar}><i style={{ width: "52%" }} /></div>
-                <div className={s.mRow} style={{ marginTop: 6 }}><span>خلاص لليوم</span><span className={s.tag}>✓ ملتزم</span></div>
-              </div>
-              <div className={s.cardB}>
-                <h3>إدارة مخاطر على مقاس حسابك</h3>
-                <p>خطة مخاطرة مبنية على حسابك إنت، وحد يومي واضح بتلتزم بيه.</p>
-              </div>
-            </article>
-
-            <article className={`${s.card} reveal`} data-card data-reveal>
-              <div className={s.mock} aria-hidden="true">
-                <div className={s.chk}><i>✓</i>التزمت بالخطة</div>
-                <div className={s.chk}><i>✓</i>من غير صفقات انتقامية</div>
-                <div className={s.chk}><i>✓</i>وقفت عند الحد</div>
-              </div>
-              <div className={s.cardB}>
-                <h3>سيكولوجية التداول</h3>
-                <p>التعامل مع الخسارة، والانضباط، وإنك تعرف تقف في الوقت الصح.</p>
-              </div>
-            </article>
-
-            <article className={`${s.card} reveal`} data-card data-reveal>
-              <div className={s.mock} aria-hidden="true">
-                <div className={s.mK}><span>هدف الربح</span><b className={s.ltr}>72%</b></div>
-                <div className={s.mBar}><i style={{ width: "72%" }} /></div>
-                <div className={s.mK} style={{ marginTop: 6 }}><span>أقصى تراجع</span><span className={s.tag}>آمن</span></div>
-                <div className={`${s.mBar} ${s.dim}`}><i style={{ width: "22%" }} /></div>
-              </div>
-              <div className={s.cardB}>
-                <h3>استراتيجية مثبتة وقابلة للتطبيق</h3>
-                <p>سيستم كامل بأفكار وإعدادات تداول، مش مجموعة نصايح متفرقة.</p>
-              </div>
-            </article>
-
-            <article className={`${s.card} reveal`} data-card data-reveal>
-              <div className={s.mock} aria-hidden="true">
-                <div className={`${s.chan} ${s.act}`}>
-                  <span>📈 النقاش</span>
-                  <span className={s.avs}><span /><span /><span /></span>
-                </div>
-                <div className={s.chan}><span>🏆 النتائج</span></div>
-                <div className={s.chan}><span>🔒 خاص بالمينتورشيب</span></div>
-              </div>
-              <div className={s.cardB}>
-                <h3>مجتمع خاص على ديسكورد</h3>
-                <p>مساحة مقفولة مع متداولين جادين — والوصول بيفضل معاك مدى الحياة.</p>
-              </div>
-            </article>
-
-            {LOCKED.map((item) => (
+            {features.locked.map((item, i) => (
               <article key={item.cipher} className={`${s.card} ${s.locked} reveal`} data-card data-reveal>
                 <div className={s.mock} aria-hidden="true">
                   <span className={s.lockIco}>
@@ -383,7 +346,7 @@ export function MentorshipLanding({
                 </div>
                 <div className={s.cardB}>
                   <h3>
-                    <span className={s.bar} style={{ width: item.barWidth }} />
+                    <span className={s.bar} style={{ width: i === 0 ? 128 : 104 }} />
                     <span className="sr-only">ميزة لم تُكشف بعد</span>
                   </h3>
                   <p>{item.teaser}</p>
@@ -398,17 +361,15 @@ export function MentorshipLanding({
       <section className={`${s.section} ${s.band}`} id="results">
         <div className={s.wrap}>
           <div className={s.head}>
-            <div className={`${s.kicker} reveal`} data-reveal>VERIFIED RESULTS</div>
+            <div className={`${s.kicker} reveal`} data-reveal>{results.kicker}</div>
             <h2 className={`${s.h2} reveal`} data-reveal>
-              نتائج موثّقة<span className={s.dot}>.</span>
+              {results.heading}<span className={s.dot}>.</span>
             </h2>
-            <p className={`${s.sub} reveal`} data-reveal>
-              شهادات واجتيازات وسحب أرباح حقيقية من شركات التمويل — مش سكرين شوت.
-            </p>
+            <p className={`${s.sub} reveal`} data-reveal>{results.sub}</p>
           </div>
 
           <div className={`${s.firms} reveal`} data-reveal>
-            {FIRMS.map((firm) => (
+            {results.firms.map((firm) => (
               <span key={firm}>{firm}</span>
             ))}
           </div>
@@ -450,27 +411,23 @@ export function MentorshipLanding({
         <div className={s.wrap}>
           <div className={s.traderGrid}>
             <div>
-              <div className={`${s.kicker} reveal`} data-reveal>THE MENTOR</div>
-              <h2 className={`${s.h2} reveal`} data-reveal>
-                مين اللي هيدرّبك؟
-              </h2>
-              <p className={`${s.big} reveal`} data-reveal>
-                متداول <em>بحسابات ممولة فعليًا</em> — مش حد بيشرح من كتاب.
-              </p>
+              <div className={`${s.kicker} reveal`} data-reveal>{mentor.kicker}</div>
+              <h2 className={`${s.h2} reveal`} data-reveal>{mentor.heading}</h2>
+              <p className={`${s.big} reveal`} data-reveal>{mentor.big}</p>
 
               <div className={`${s.stat} reveal`} data-reveal>
-                <span className={s.statNum}>100%</span>
+                <span className={s.statNum}>{mentor.statNumber}</span>
                 <span className={s.statLbl}>
-                  سيستم ناجح ومثبت بالسحوبات والأرباح
-                  <br />
-                  اللي حققها المنتور والمتدربين اللي سبقوك
+                  {mentor.statLabel.split("\n").map((line, i) => (
+                    <span key={i}>
+                      {i > 0 && <br />}
+                      {line}
+                    </span>
+                  ))}
                 </span>
               </div>
 
-              <p className={`${s.sub} reveal`} data-reveal>
-                نفس الطريقة اللي بتداول بيها هي اللي بتتشرح جوه المينتورشيب — ومش بتتباع كسر، بتتسلّم كنظام
-                كامل بتطبّقه تحت إشرافي.
-              </p>
+              <p className={`${s.sub} reveal`} data-reveal>{mentor.body}</p>
             </div>
 
             <div className={s.stage} aria-hidden="true">
@@ -487,31 +444,26 @@ export function MentorshipLanding({
       <section className={`${s.section} ${s.band}`} id="join">
         <div className={s.wrap}>
           <div className={s.head}>
-            <div className={`${s.kicker} reveal`} data-reveal>THE PROGRAM</div>
+            <div className={`${s.kicker} reveal`} data-reveal>{program.kicker}</div>
             <h2 className={`${s.h2} reveal`} data-reveal>
-              دفعة {batchMonth}<span className={s.dot}>.</span>
+              {t(program.heading)}<span className={s.dot}>.</span>
             </h2>
             <p className={`${s.sub} reveal`} data-reveal>
-              {seatsFull
-                ? "اكتمل عدد المقبولين في الدفعة دي. تابعنا لمعرفة موعد فتح الدفعة القادمة."
-                : "بتقدّم طلب الأول، ونراجعه. لو مناسب، يوصلك لينك الدفع — مفيش دفع قبل القبول."}
+              {t(seatsFull ? program.subFull : program.subOpen)}
             </p>
           </div>
 
           <div className={s.joinGrid}>
             <div className={`${s.program} reveal`} data-reveal>
               <div className={s.pTop}>
-                <h3>المينتورشيب الفردي</h3>
+                <h3>{program.cardTitle}</h3>
                 <span className={s.openBadge}>
                   <span className={s.ldot} />
-                  {seatsFull ? "مكتمل" : "مفتوح"}
+                  {seatsFull ? program.badgeFull : program.badgeOpen}
                 </span>
               </div>
 
-              <p>
-                {WEEKS} أسابيع، جلسة فردية كل أسبوع، ومتابعة لصفقاتك بينها. والوصول للمجتمع الخاص بيفضل
-                معاك بعد ما البرنامج يخلص.
-              </p>
+              <p>{t(program.cardBody)}</p>
 
               <div className={s.price}>
                 <span className={s.priceNow}>${discountedPrice}</span>
@@ -524,40 +476,36 @@ export function MentorshipLanding({
               </div>
 
               <div className={s.rows}>
-                <div className={s.row}><span>المدة</span><b>{WEEKS} أسابيع</b></div>
-                <div className={s.row}><span>الجلسات</span><b>{MENTORSHIP_SESSIONS} جلسات فردية مباشرة</b></div>
-                <div className={s.row}><span>الطريقة</span><b>أونلاين مباشر</b></div>
-                <div className={s.row}><span>الدفع</span><b>كامل أو مقسّم على دفعتين</b></div>
+                <div className={s.row}><span>{program.rowDuration}</span><b>{WEEKS} أسابيع</b></div>
+                <div className={s.row}><span>{program.rowSessions}</span><b>{MENTORSHIP_SESSIONS} جلسات فردية مباشرة</b></div>
+                <div className={s.row}><span>{program.rowFormat}</span><b>{program.rowFormatValue}</b></div>
+                <div className={s.row}><span>{program.rowPayment}</span><b>{program.rowPaymentValue}</b></div>
                 <div className={s.row}>
-                  <span>المقاعد المتبقية</span>
+                  <span>{program.rowSeats}</span>
                   <b>{seatsFull ? "اكتملت" : seatsLabel}</b>
                 </div>
               </div>
 
               {seatsFull ? (
-                <p className={s.pNote}>التقديم مقفول دلوقتي. الدفعة القادمة هتتفتح قريب.</p>
+                <p className={s.pNote}>{program.noteFull}</p>
               ) : (
                 <>
                   <a href="/apply" data-apply className={s.pCta}>
-                    {isIntro ? "احجز مقعدك بالسعر ده" : "احجز مقعدك"}
+                    {isIntro ? program.ctaIntro : program.ctaStandard}
                     <span aria-hidden="true">←</span>
                   </a>
-                  <p className={s.pNote}>
-                    {isIntro
-                      ? `السعر ده لأول ${seatWord(introSeatsLeft)} بس، وبعدها بيرجع $${standardPrice}.`
-                      : "بتحجز مقعدك وتدفع على طول، والمقاعد محدودة."}
-                  </p>
+                  <p className={s.pNote}>{t(isIntro ? program.noteIntro : program.noteStandard)}</p>
                 </>
               )}
             </div>
 
             <div className={`${s.compare} reveal`} data-reveal>
               <div className={s.compareHead}>
-                <span>الفرق</span>
-                <span>لوحدك</span>
-                <span className={s.on}>معانا</span>
+                <span>{program.compareHeading}</span>
+                <span>{program.compareAlone}</span>
+                <span className={s.on}>{program.compareWith}</span>
               </div>
-              {COMPARE.map((item) => (
+              {program.compare.map((item) => (
                 <div key={item.label} className={s.cRow}>
                   <span>{item.label}</span>
                   <i className={item.alone ? s.yes : s.no} aria-label={item.alone ? "نعم" : "لا"}>
@@ -577,14 +525,14 @@ export function MentorshipLanding({
       <section className={s.section} id="faq">
         <div className={s.wrap}>
           <div className={s.head}>
-            <div className={`${s.kicker} reveal`} data-reveal>FAQ</div>
+            <div className={`${s.kicker} reveal`} data-reveal>{faq.kicker}</div>
             <h2 className={`${s.h2} reveal`} data-reveal>
-              أسئلة بتتكرر<span className={s.dot}>.</span>
+              {faq.heading}<span className={s.dot}>.</span>
             </h2>
           </div>
 
           <div className={`${s.faq} reveal`} data-reveal>
-            {FAQ.map((item) => (
+            {faq.items.map((item) => (
               <details key={item.q}>
                 <summary>
                   <span>{item.q}</span>
@@ -602,21 +550,17 @@ export function MentorshipLanding({
         <div className={s.wrap}>
           <div className={`${s.closingCard} reveal`} data-reveal>
             <h2 className={s.h2}>
-              كفاية تتداول لوحدك<span className={s.dot}>.</span>
+              {t(seatsFull ? closing.headingFull : closing.headingOpen)}
             </h2>
             <p className={s.sub} style={{ maxWidth: "46ch", margin: "0 auto" }}>
-              {seatsFull
-                ? `دفعة ${batchMonth} اكتملت، بس الدفعة القادمة جاية. تابعنا عشان تعرف ميعاد فتحها.`
-                : `مقاعد دفعة ${batchMonth} محدودة، والتقديم بيتقفل أول ما العدد يكتمل.`}
+              {t(seatsFull ? closing.bodyFull : closing.bodyOpen)}
             </p>
             <div className={s.ctas} style={{ justifyContent: "center" }}>
               {seatsFull ? (
-                <a href="/mentorship-features" className={s.btnLink}>
-                  شوف تفاصيل البرنامج
-                </a>
+                <a href="/mentorship-features" className={s.btnLink}>{hero.ctaSecondary}</a>
               ) : (
                 <a href="/apply" data-apply className={s.btnMain}>
-                  قدّم على المينتورشيب
+                  {isIntro ? program.ctaIntro : program.ctaStandard}
                   <span className={s.go} aria-hidden="true">←</span>
                 </a>
               )}
@@ -628,7 +572,7 @@ export function MentorshipLanding({
       <footer className={s.footer}>
         <div className={`${s.wrap} ${s.footerIn}`}>
           <span>© {new Date().getFullYear()} Mentix Trading</span>
-          <span>التداول فيه مخاطرة. النتائج السابقة لا تضمن نتائج مستقبلية.</span>
+          <span>{footer.risk}</span>
         </div>
       </footer>
 
@@ -636,12 +580,10 @@ export function MentorshipLanding({
       {!seatsFull && (
         <div className={s.sticky}>
           <div className={s.stickyText}>
-            <b>دفعة {batchMonth}</b>
+            <b>{t(hero.headline)}</b>
             <span>{seatsLabel} متبقية</span>
           </div>
-          <a href="/apply" data-apply className={s.pill}>
-            قدّم الآن
-          </a>
+          <a href="/apply" data-apply className={s.pill}>{nav.cta}</a>
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { MentorshipLanding } from "@/components/showcase/mentorship-landing"
 import { getApprovedSeatsStatus } from "@/lib/mentorship-seats"
 import { getSeatPricing } from "@/lib/seat-pricing"
+import { getLandingContent } from "@/lib/landing-content-server"
 
 // Reads the open batch, its remaining seats and the configured price, all of
 // which an admin can change at any moment — nothing here can be prerendered.
@@ -18,7 +19,11 @@ export const metadata: Metadata = {
 }
 
 export default async function MentorshipLandingPage() {
-  const [seats, pricing] = await Promise.all([getApprovedSeatsStatus(), getSeatPricing()])
+  const [seats, pricing, content] = await Promise.all([
+    getApprovedSeatsStatus(),
+    getSeatPricing(),
+    getLandingContent(),
+  ])
 
   return (
     <MentorshipLanding
@@ -31,6 +36,7 @@ export default async function MentorshipLandingPage() {
       isIntro={pricing.isIntro}
       introSeatsLeft={pricing.introSeatsLeft}
       standardPrice={pricing.standardPrice}
+      content={content}
     />
   )
 }

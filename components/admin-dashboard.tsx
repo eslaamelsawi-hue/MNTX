@@ -27,6 +27,7 @@ import { AdminCustomMentorship } from "@/components/admin-custom-mentorship"
 import { AdminUsers } from "@/components/admin-users"
 import { AdminPaymentMethods } from "@/components/admin-payment-methods"
 import { AdminReservations } from "@/components/admin-reservations"
+import { AdminLandingContent } from "@/components/admin-landing-content"
 import { AdminPaymentSettings } from "@/components/admin-payment-settings"
 import { StatusPill } from "@/components/status-pill"
 import { AdminCourses } from "@/components/admin-courses"
@@ -79,6 +80,7 @@ import {
   Gift,
   UserCheck,
   Ticket,
+  Type,
 } from "lucide-react"
 
 type Slot = {
@@ -1106,6 +1108,7 @@ export function AdminDashboard() {
       { value: "payment-methods", label: "Payment Methods", icon: Wallet },
       { value: "discount-offers", label: "Discount Offers", icon: Gift },
       { value: "reservations", label: "Reservations", icon: Ticket },
+      { value: "landing-content", label: "Landing Page Text", icon: Type },
       { value: "mentorship-applications", label: "Mentorship Applications", icon: UserCheck },
       { value: "custom-mentorship", label: "Custom Mentorship", icon: Sparkles },
     ] },
@@ -2787,6 +2790,11 @@ export function AdminDashboard() {
           {/* Seats booked straight from the landing page */}
           <TabsContent value="reservations" className="space-y-4">
             <AdminReservations />
+          </TabsContent>
+
+          {/* Every word on the mentorship landing page */}
+          <TabsContent value="landing-content" className="space-y-4">
+            <AdminLandingContent />
           </TabsContent>
 
           {/* Users Tab */}
