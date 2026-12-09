@@ -15,6 +15,17 @@ type LauncherProps = Omit<ApplyModalProps, "open" | "onClose">
 export function ApplyLauncher(props: LauncherProps) {
   const [open, setOpen] = useState(false)
 
+  // #apply opens it straight away, so the booking form can be linked to
+  // directly — from an ad, a bio link, or a message.
+  useEffect(() => {
+    const check = () => {
+      if (window.location.hash === "#apply") setOpen(true)
+    }
+    check()
+    window.addEventListener("hashchange", check)
+    return () => window.removeEventListener("hashchange", check)
+  }, [])
+
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0) return
