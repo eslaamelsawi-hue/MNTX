@@ -71,6 +71,13 @@ const LOCKED: { cipher: string; teaser: string; barWidth: number }[] = [
   },
 ]
 
+/**
+ * Whether a ticker item is Latin throughout. An item like "1-ON-1" has to be
+ * laid out left-to-right: given RTL, the bidi algorithm splits it around the
+ * letters and renders it as "ON-1-1".
+ */
+const isLatin = (text: string) => !/[\u0600-\u06FF]/.test(text)
+
 /** Prop firms the certificates below actually come from. */
 const FIRMS = ["Alpha Capital", "My Funded Futures", "Maven Trading", "Lucid Trading", "Tradeify"]
 
@@ -230,7 +237,7 @@ export function MentorshipLanding({
           {[0, 1].map((copy) => (
             <span key={copy}>
               {TICKER.map((item) => (
-                <span key={item} className={s.tickItem}>
+                <span key={item} dir={isLatin(item) ? "ltr" : "rtl"} className={s.tickItem}>
                   {item} <i />
                 </span>
               ))}

@@ -408,7 +408,6 @@
   letter-spacing: 0.16em;
   color: var(--muted);
   white-space: nowrap;
-  direction: rtl;
   unicode-bidi: isolate;
 }
 .tickerTrack i { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); opacity: 0.75; }
