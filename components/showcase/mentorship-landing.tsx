@@ -5,6 +5,7 @@ import { CERTIFICATES } from "@/lib/certificates"
 import { FAQ } from "@/lib/mentorship-perks"
 import { MENTORSHIP_SESSIONS } from "@/lib/mentorship-sessions"
 import { ShowcaseFx } from "@/components/showcase/showcase-fx"
+import { ApplyLauncher } from "@/components/showcase/apply-launcher"
 import s from "@/components/showcase/showcase.module.css"
 
 function LockIcon() {
@@ -105,6 +106,16 @@ export function MentorshipLanding({
   return (
     <div dir="rtl" lang="ar" data-showcase className={`${alexandria.className} ${s.page}`}>
       <ShowcaseFx />
+      {!seatsFull && (
+        <ApplyLauncher
+          batchMonth={batchMonth}
+          sessions={MENTORSHIP_SESSIONS}
+          weeks={WEEKS}
+          price={price}
+          discountedPrice={discountedPrice}
+          discountPercent={discountPercent}
+        />
+      )}
 
       {/* ------------------------------------------------------------ nav */}
       <nav className={s.nav}>
@@ -124,7 +135,7 @@ export function MentorshipLanding({
               الدفعة اكتملت
             </a>
           ) : (
-            <a href="/apply" className={s.pill}>
+            <a href="/apply" data-apply className={s.pill}>
               قدّم الآن
             </a>
           )}
@@ -172,7 +183,7 @@ export function MentorshipLanding({
                     <span className={s.go} aria-hidden="true">←</span>
                   </a>
                 ) : (
-                  <a href="/apply" className={s.btnMain}>
+                  <a href="/apply" data-apply className={s.btnMain}>
                     قدّم مكانك
                     <span className={s.go} aria-hidden="true">←</span>
                   </a>
@@ -505,7 +516,7 @@ export function MentorshipLanding({
                 <p className={s.pNote}>التقديم مقفول دلوقتي. الدفعة القادمة هتتفتح قريب.</p>
               ) : (
                 <>
-                  <a href="/apply" className={s.pCta}>
+                  <a href="/apply" data-apply className={s.pCta}>
                     قدّم على المينتورشيب
                     <span aria-hidden="true">←</span>
                   </a>
@@ -578,7 +589,7 @@ export function MentorshipLanding({
                   شوف تفاصيل البرنامج
                 </a>
               ) : (
-                <a href="/apply" className={s.btnMain}>
+                <a href="/apply" data-apply className={s.btnMain}>
                   قدّم على المينتورشيب
                   <span className={s.go} aria-hidden="true">←</span>
                 </a>
@@ -602,7 +613,7 @@ export function MentorshipLanding({
             <b>دفعة {batchMonth}</b>
             <span>{seatsLabel} متبقية</span>
           </div>
-          <a href="/apply" className={s.pill}>
+          <a href="/apply" data-apply className={s.pill}>
             قدّم الآن
           </a>
         </div>
