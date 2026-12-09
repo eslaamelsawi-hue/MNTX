@@ -426,11 +426,11 @@ export function MentorshipLanding({
               </p>
 
               <div className={`${s.stat} reveal`} data-reveal>
-                <span className={s.statNum}>{CERTIFICATES.length}</span>
+                <span className={s.statNum}>100%</span>
                 <span className={s.statLbl}>
-                  شهادة واجتياز وسحب أرباح موثّق
+                  سيستم ناجح ومثبت بالسحوبات والأرباح
                   <br />
-                  من شركات تمويل مختلفة
+                  اللي حققها المنتور والمتدربين اللي سبقوك
                 </span>
               </div>
 
