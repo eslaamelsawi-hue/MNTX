@@ -116,7 +116,7 @@ export function MentorshipLanding({
               <div className={`${s.tagline} reveal`} data-reveal>
                 <span>تتعلّم</span>
                 <span>تطبّق</span>
-                <span>تتراجع</span>
+                <span>تراجع صفقاتك</span>
                 <span>تلتزم</span>
               </div>
 
@@ -192,7 +192,7 @@ export function MentorshipLanding({
           {[0, 1].map((copy) => (
             <span key={copy}>
               {TICKER.map((item) => (
-                <span key={item}>
+                <span key={item} className={s.tickItem}>
                   {item} <i />
                 </span>
               ))}
