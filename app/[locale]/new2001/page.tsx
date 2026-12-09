@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { MentorshipShowcase } from "@/components/mentorship-showcase"
+import { MentorshipLanding } from "@/components/showcase/mentorship-landing"
 import { getApprovedSeatsStatus } from "@/lib/mentorship-seats"
 import { getMentorshipPricing } from "@/lib/mentorship-pricing"
 
@@ -16,11 +16,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default async function MentorshipShowcasePage() {
+export default async function MentorshipLandingPage() {
   const [seats, pricing] = await Promise.all([getApprovedSeatsStatus(), getMentorshipPricing()])
 
   return (
-    <MentorshipShowcase
+    <MentorshipLanding
       batchMonth={seats.monthName}
       remaining={seats.remaining}
       seatsFull={seats.seatsFull}
