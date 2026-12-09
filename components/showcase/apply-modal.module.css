@@ -56,7 +56,9 @@
 .summary {
   border-radius: 22px;
   border: 1px solid var(--line);
-  background: linear-gradient(170deg, rgba(255, 183, 0, 0.07), var(--surface) 60%);
+  /* The gold wash is a layer over a solid ground, not mixed into it — as one
+   * gradient its transparent end let the page read straight through the card. */
+  background: linear-gradient(170deg, rgba(255, 183, 0, 0.07), rgba(255, 183, 0, 0) 60%), var(--surface);
   padding: 22px;
 }
 .summaryKicker {
