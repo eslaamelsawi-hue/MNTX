@@ -124,9 +124,6 @@ export function AdminMentorshipApplications() {
   // Mentorship price + approved-applicant discount, editable here.
   const [priceInput, setPriceInput] = useState("")
   const [discountInput, setDiscountInput] = useState("")
-  // The opening offer: a lower price for the first seat or two of a batch.
-  const [introPriceInput, setIntroPriceInput] = useState("")
-  const [introSeatsInput, setIntroSeatsInput] = useState("")
   const [savedPricing, setSavedPricing] = useState<{ price: number; discount: number } | null>(null)
   const [pricingSaving, setPricingSaving] = useState(false)
   const [pricingMsg, setPricingMsg] = useState("")
@@ -142,8 +139,6 @@ export function AdminMentorshipApplications() {
       setSavedPricing({ price, discount })
       setPriceInput(String(price))
       setDiscountInput(String(discount))
-      setIntroPriceInput(settings.mentorship_intro_price ?? "0")
-      setIntroSeatsInput(settings.mentorship_intro_seats ?? "0")
     } catch {
       /* non-fatal — the fields just stay blank */
     }
@@ -159,16 +154,9 @@ export function AdminMentorshipApplications() {
 
     setPricingSaving(true)
     try {
-      const introPrice = Number(introPriceInput) || 0
-      const introSeats = Number(introSeatsInput) || 0
-      if (introPrice < 0) { setPricingError("Intro price cannot be negative."); return }
-      if (!Number.isInteger(introSeats) || introSeats < 0) { setPricingError("Intro seats must be a whole number."); return }
-
       for (const [key, value] of [
         ["mentorship_price", price],
         ["mentorship_discount_percent", discount],
-        ["mentorship_intro_price", introPrice],
-        ["mentorship_intro_seats", introSeats],
       ] as const) {
         const res = await fetch("/api/admin/settings", {
           method: "PATCH",
@@ -548,41 +536,10 @@ export function AdminMentorshipApplications() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-dashed border-border p-3">
-            <p className="text-xs font-semibold text-foreground">Opening offer</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              A launch price for the first seats of the open batch. Once they&apos;re taken the price goes back
-              to the one above by itself. Set the price to 0 to switch the offer off.
-            </p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <div>
-                <Label className="text-xs">Opening price (USD)</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={introPriceInput}
-                  onChange={(e) => { setIntroPriceInput(e.target.value); setPricingMsg("") }}
-                  className="h-9"
-                />
-              </div>
-              <div>
-                <Label className="text-xs">For how many seats</Label>
-                <Input
-                  type="number"
-                  min="0"
-                  value={introSeatsInput}
-                  onChange={(e) => { setIntroSeatsInput(e.target.value); setPricingMsg("") }}
-                  className="h-9"
-                />
-              </div>
-              <div>
-                <Label className="text-xs">Then everyone pays</Label>
-                <div className="flex h-9 items-center rounded-md border border-border bg-muted/40 px-3 font-mono text-sm font-bold text-primary">
-                  {previewFinal !== null ? `$${previewFinal}` : "—"}
-                </div>
-              </div>
-            </div>
-          </div>
+          <p className="text-xs text-muted-foreground">
+            The launch offer for the landing page&apos;s first seats lives under <strong>Mentorship Landing</strong>.
+          </p>
+
           {pricingError && <p className="text-sm text-destructive">{pricingError}</p>}
           {pricingMsg && <p className="text-sm text-emerald-400">{pricingMsg}</p>}
           <Button size="sm" onClick={savePricing} disabled={pricingSaving} className="gap-1.5">
