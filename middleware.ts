@@ -35,17 +35,25 @@ function isAdminViewingAs(request: NextRequest): boolean {
 }
 
 /** mentorship.mentixtrading.com is a single-page microsite: every request to
- *  it serves the mentorship-features page, except /apply which serves the
- *  application form directly on the subdomain too. */
+ *  it serves the mentorship landing page, except /apply (the application form)
+ *  and the post-payment page a card payer is sent back to, which have to stay
+ *  reachable on the subdomain or a buyer would land back on the sales page. */
 function isMentorshipSubdomain(host: string): boolean {
   return host === 'mentorship.mentixtrading.com' || host.startsWith('mentorship.localhost');
+}
+
+/** Which route a subdomain request is served from. */
+function mentorshipSubdomainPath(pathname: string): string {
+  if (pathname.startsWith('/apply')) return '/en/apply';
+  if (pathname.includes('/paid')) return '/ar/mentorship-landing/paid';
+  return '/en/mentorship-landing';
 }
 
 export default async function middleware(request: NextRequest) {
   const host = request.headers.get('host') || '';
   if (isMentorshipSubdomain(host) && !request.nextUrl.pathname.startsWith('/api/') && !request.nextUrl.pathname.startsWith('/_next/')) {
     const url = request.nextUrl.clone();
-    url.pathname = request.nextUrl.pathname.startsWith('/apply') ? '/en/apply' : '/en/mentorship-features';
+    url.pathname = mentorshipSubdomainPath(request.nextUrl.pathname);
     return NextResponse.rewrite(url);
   }
 

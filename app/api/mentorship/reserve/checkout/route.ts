@@ -34,8 +34,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "الحجز ده مدفوع بالفعل." }, { status: 409 })
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || new URL(request.url).origin
-    const redirectUrl = `${baseUrl}/ar/new2001/paid?ref=${encodeURIComponent(ref)}`
+    // Come back to the host they started on. The sales page runs on its own
+    // subdomain, so a fixed base URL would drop a buyer on the main site
+    // mid-purchase.
+    const host = request.headers.get("x-forwarded-host") || request.headers.get("host")
+    const proto = request.headers.get("x-forwarded-proto") || "https"
+    const baseUrl = host ? `${proto}://${host}` : process.env.NEXT_PUBLIC_BASE_URL || new URL(request.url).origin
+    const redirectUrl = `${baseUrl}/ar/mentorship-landing/paid?ref=${encodeURIComponent(ref)}`
 
     const checkout = await createWhopCheckout({
       planLabel: "Mentorship 1-on-1",

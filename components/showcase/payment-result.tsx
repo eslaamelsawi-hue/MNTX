@@ -110,7 +110,7 @@ export function PaymentResult({ reference }: { reference: string }) {
                 رقم الإيصال: <b dir="ltr">{reference}</b>
               </p>
             )}
-            <a className={s.cta} href="/ar/new2001">
+            <a className={s.cta} href="https://mentorship.mentixtrading.com/">
               رجوع لصفحة المينتورشيب
             </a>
           </>
