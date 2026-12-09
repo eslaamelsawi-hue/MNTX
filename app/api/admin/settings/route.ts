@@ -19,6 +19,8 @@ const ALLOWED_KEYS = [
   "usd_to_egp_rate",
   "usd_to_egp_margin",
   "egypt_instapay_link",
+  "mentorship_intro_price",
+  "mentorship_intro_seats",
   "mentorship_batch",
   "mentorship_batch_seats",
 ]
@@ -59,6 +61,15 @@ function validate(key: string, value: unknown): string | null {
     const num = Number(value)
     // 0 is meaningful here: it clears the override and returns to the live rate.
     if (!Number.isFinite(num) || num < 0) return "Exchange rate cannot be negative"
+  }
+  if (key === "mentorship_intro_price") {
+    const num = Number(value)
+    // 0 switches the opening offer off.
+    if (!Number.isFinite(num) || num < 0) return "Intro price cannot be negative"
+  }
+  if (key === "mentorship_intro_seats") {
+    const num = Number(value)
+    if (!Number.isInteger(num) || num < 0 || num > 100) return "Intro seats must be a whole number between 0 and 100"
   }
   if (key === "mentorship_batch") {
     // Empty means "follow the current month" again.

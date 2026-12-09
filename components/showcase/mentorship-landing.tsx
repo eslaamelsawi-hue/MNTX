@@ -36,11 +36,23 @@ export type LandingProps = {
   /** Seats left in that batch; 0 means the form is shut. */
   remaining: number
   seatsFull: boolean
-  /** List price and what an accepted applicant actually pays. */
+  /** List price and what a seat actually costs right now. */
   price: number
   discountedPrice: number
   discountPercent: number
+  /** True while the opening offer on this batch is still available. */
+  isIntro?: boolean
+  introSeatsLeft?: number
+  /** What a seat costs once that offer runs out. */
+  standardPrice?: number
 }
+
+/** 41.666…% reads as 41.7%; a round number stays round. */
+function formatPercent(percent: number): string {
+  return Number.isInteger(percent) ? String(percent) : percent.toFixed(1)
+}
+
+const seatWord = (count: number) => (count === 1 ? "مقعد" : `${count} مقاعد`)
 
 const TICKER = [
   "دفعة مفتوحة",
@@ -100,6 +112,9 @@ export function MentorshipLanding({
   price,
   discountedPrice,
   discountPercent,
+  isIntro = false,
+  introSeatsLeft = 0,
+  standardPrice = discountedPrice,
 }: LandingProps) {
   const seatsLabel = remaining === 1 ? "مقعد واحد" : `${remaining} مقاعد`
 
@@ -175,6 +190,13 @@ export function MentorshipLanding({
                 <span>تراجع صفقاتك</span>
                 <span>تلتزم</span>
               </div>
+
+              {isIntro && !seatsFull && (
+                <p className={`${s.introLine} reveal`} data-reveal>
+                  <b dir="ltr">${discountedPrice}</b> لأول {seatWord(introSeatsLeft)} بس — وبعدها بيرجع{" "}
+                  <b dir="ltr">${standardPrice}</b>.
+                </p>
+              )}
 
               <div className={`${s.ctas} reveal`} data-reveal>
                 {seatsFull ? (
@@ -496,7 +518,7 @@ export function MentorshipLanding({
                 {discountPercent > 0 && (
                   <>
                     <span className={s.priceWas}>${price}</span>
-                    <span className={s.priceOff}>-{discountPercent}%</span>
+                    <span className={s.priceOff}>-{formatPercent(discountPercent)}%</span>
                   </>
                 )}
               </div>
@@ -517,10 +539,14 @@ export function MentorshipLanding({
               ) : (
                 <>
                   <a href="/apply" data-apply className={s.pCta}>
-                    قدّم على المينتورشيب
+                    {isIntro ? "احجز مقعدك بالسعر ده" : "احجز مقعدك"}
                     <span aria-hidden="true">←</span>
                   </a>
-                  <p className={s.pNote}>مراجعة الطلب بتاخد أيام قليلة، وبيوصلك رد في كل الأحوال.</p>
+                  <p className={s.pNote}>
+                    {isIntro
+                      ? `السعر ده لأول ${seatWord(introSeatsLeft)} بس، وبعدها بيرجع $${standardPrice}.`
+                      : "بتحجز مقعدك وتدفع على طول، والمقاعد محدودة."}
+                  </p>
                 </>
               )}
             </div>

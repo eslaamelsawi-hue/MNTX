@@ -894,3 +894,17 @@
   .gridBg, .tickerTrack, .mTrack, .orbit, .float, .ldot { animation: none !important; }
   [data-fx="on"] :global(.reveal) { opacity: 1; transform: none; transition: none; }
 }
+
+/* The launch price, said plainly beside the hero's buttons. */
+.introLine {
+  margin: 16px 0 0;
+  padding: 11px 16px;
+  border-radius: 13px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 183, 0, 0.09);
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--body);
+  display: inline-block;
+}
+.introLine b { color: var(--gold); font-weight: 800; }

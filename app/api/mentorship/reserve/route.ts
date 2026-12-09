@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getApprovedSeatsStatus } from "@/lib/mentorship-seats"
-import { getMentorshipPricing } from "@/lib/mentorship-pricing"
+import { getSeatPricing } from "@/lib/seat-pricing"
 import { getUsdToEgpRate } from "@/lib/egp-rate"
 import { usdToEgp, EGYPT_INSTAPAY_LINK_KEY, DEFAULT_INSTAPAY_LINK } from "@/lib/egp"
 import { generateReference, mintReservationCoupon } from "@/lib/mentorship-reservations"
@@ -93,8 +93,10 @@ export async function POST(request: Request) {
       manualMethod = data as ManualRow
     }
 
-    const pricing = await getMentorshipPricing()
-    const amountUsd = pricing.discountedPrice
+    // Whatever this seat costs right now — the launch price while it lasts,
+    // the standard one after.
+    const pricing = await getSeatPricing()
+    const amountUsd = pricing.price
 
     let amountEgp: number | null = null
     let rateUsed: number | null = null

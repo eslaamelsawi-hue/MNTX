@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { MentorshipLanding } from "@/components/showcase/mentorship-landing"
 import { getApprovedSeatsStatus } from "@/lib/mentorship-seats"
-import { getMentorshipPricing } from "@/lib/mentorship-pricing"
+import { getSeatPricing } from "@/lib/seat-pricing"
 
 // Reads the open batch, its remaining seats and the configured price, all of
 // which an admin can change at any moment — nothing here can be prerendered.
@@ -18,16 +18,19 @@ export const metadata: Metadata = {
 }
 
 export default async function MentorshipLandingPage() {
-  const [seats, pricing] = await Promise.all([getApprovedSeatsStatus(), getMentorshipPricing()])
+  const [seats, pricing] = await Promise.all([getApprovedSeatsStatus(), getSeatPricing()])
 
   return (
     <MentorshipLanding
       batchMonth={seats.monthName}
       remaining={seats.remaining}
       seatsFull={seats.seatsFull}
-      price={pricing.price}
-      discountedPrice={pricing.discountedPrice}
+      price={pricing.listPrice}
+      discountedPrice={pricing.price}
       discountPercent={pricing.discountPercent}
+      isIntro={pricing.isIntro}
+      introSeatsLeft={pricing.introSeatsLeft}
+      standardPrice={pricing.standardPrice}
     />
   )
 }

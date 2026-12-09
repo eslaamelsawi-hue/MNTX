@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { getMentorshipPricing } from "@/lib/mentorship-pricing"
+import { getSeatPricing } from "@/lib/seat-pricing"
 import { getUsdToEgpRate } from "@/lib/egp-rate"
 import { usdToEgp } from "@/lib/egp"
 
@@ -32,7 +32,7 @@ export async function GET() {
 
   const [{ data: settings }, pricing] = await Promise.all([
     supabase.from("admin_settings").select("key, value").in("key", FLAGS),
-    getMentorshipPricing(),
+    getSeatPricing(),
   ])
 
   const flag = (key: string) => {
@@ -41,7 +41,7 @@ export async function GET() {
     return row?.value !== "false"
   }
 
-  const amountUsd = pricing.discountedPrice
+  const amountUsd = pricing.price
   const rate = await getUsdToEgpRate()
   const amountEgp = usdToEgp(amountUsd, rate.rate)
 
@@ -97,5 +97,13 @@ export async function GET() {
     })
   }
 
-  return NextResponse.json({ options, amountUsd, amountEgp, listPrice: pricing.price, discountPercent: pricing.discountPercent })
+  return NextResponse.json({
+    options,
+    amountUsd,
+    amountEgp,
+    listPrice: pricing.listPrice,
+    discountPercent: pricing.discountPercent,
+    isIntro: pricing.isIntro,
+    introSeatsLeft: pricing.introSeatsLeft,
+  })
 }
