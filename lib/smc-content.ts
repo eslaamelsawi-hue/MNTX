@@ -85,6 +85,25 @@ export const SMC = {
     note: "دفعة واحدة. الدفع بفيزا أو USDT أو InstaPay.",
   },
 
+  /** The two things the course comes with beyond the lessons themselves. */
+  extras: {
+    heading: "ومعاها كمان",
+    items: [
+      {
+        icon: "session" as const,
+        badge: "بعد ما تخلص الدورة",
+        title: "جلسة زوم فردية معايا",
+        body: "جلسة 1-on-1 بعد ما تخلص الدروس — نراجع فهمك، ونشوف تطبيقك على الشارت، ونجاوب على اللي وقف قدامك. بتحجزها بنفسك من لوحة التحكم في الوقت اللي يناسبك.",
+      },
+      {
+        icon: "telegram" as const,
+        badge: "في أي وقت",
+        title: "تواصل مباشر على تليجرام",
+        body: "مش هتستنى الجلسة عشان تسأل. أي سؤال وإنت بتذاكر أو بتطبّق، تبعته على تليجرام ويوصلك رد.",
+      },
+    ],
+  },
+
   faq: {
     kicker: "FAQ",
     heading: "أسئلة بتتكرر",

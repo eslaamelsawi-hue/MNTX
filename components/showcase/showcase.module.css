@@ -921,3 +921,55 @@
   direction: ltr;
 }
 
+
+/* ------------------------------------- what the course comes with, too -- */
+
+.extras { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
+.extrasHeading {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--gold-300);
+}
+
+.perk {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(255, 183, 0, 0.1), transparent 60%),
+    var(--surface);
+  transition: border-color 0.3s, transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.perk:hover { border-color: var(--line-strong); transform: translateY(-3px); }
+
+.perkIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 183, 0, 0.1);
+  color: var(--gold);
+}
+
+.perkBody { min-width: 0; }
+.perkBadge {
+  display: inline-block;
+  margin-bottom: 7px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 183, 0, 0.08);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--gold-200);
+}
+.perkBody h4 { margin: 0; font-size: 15.5px; font-weight: 800; color: var(--text); line-height: 1.5; }
+.perkBody p { margin: 7px 0 0; font-size: 13px; line-height: 1.9; color: var(--muted); }

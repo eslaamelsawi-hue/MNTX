@@ -1,4 +1,4 @@
-import { TrendingUp } from "lucide-react"
+import { MessageCircle, TrendingUp, Video } from "lucide-react"
 import { alexandria } from "@/lib/fonts"
 import { ShowcaseFx } from "@/components/showcase/showcase-fx"
 import { SmcCheckoutModal } from "@/components/showcase/smc-checkout-modal"
@@ -16,7 +16,7 @@ export type SmcLandingProps = {
 const isLatin = (text: string) => !/[\u0600-\u06FF]/.test(text)
 
 export function SmcLanding({ course, price }: SmcLandingProps) {
-  const { nav, hero, ticker, learn, stats, price: priceBlock, faq, closing, footer } = SMC
+  const { nav, hero, ticker, learn, stats, price: priceBlock, extras, faq, closing, footer } = SMC
 
   return (
     <div dir="rtl" lang="ar" data-showcase className={`${alexandria.className} ${s.page}`}>
@@ -205,6 +205,23 @@ export function SmcLanding({ course, price }: SmcLandingProps) {
                   <span>{item}</span>
                   <i />
                   <i className={s.yes}>✓</i>
+                </div>
+              ))}
+            </div>
+
+            {/* The two things the course comes with beyond the lessons. */}
+            <div className={`${s.extras} reveal`} data-reveal>
+              <p className={s.extrasHeading}>{extras.heading}</p>
+              {extras.items.map((item) => (
+                <div key={item.title} className={s.perk}>
+                  <span className={s.perkIcon}>
+                    {item.icon === "session" ? <Video size={20} /> : <MessageCircle size={20} />}
+                  </span>
+                  <div className={s.perkBody}>
+                    <span className={s.perkBadge}>{item.badge}</span>
+                    <h4>{item.title}</h4>
+                    <p>{item.body}</p>
+                  </div>
                 </div>
               ))}
             </div>
