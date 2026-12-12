@@ -72,3 +72,16 @@ export function coverGradient(seed: string): string {
   for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0
   return palettes[hash % palettes.length]
 }
+
+/**
+ * Whether a lesson is finished enough to advertise.
+ *
+ * The course admin creates a section with a blank lesson when you add one,
+ * so a course in progress carries placeholders — no video, a zero duration,
+ * a scratch title. Those belong in the admin, not on a sales page.
+ */
+export function isPublishableLesson(lesson: Lesson): boolean {
+  const titled = lesson.titleAr.trim().length > 1
+  const timed = !!lesson.duration && lesson.duration.replace(/[:0]/g, "").length > 0
+  return titled && (timed || !!lesson.video)
+}

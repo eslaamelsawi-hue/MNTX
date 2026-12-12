@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { SmcLanding } from "@/components/showcase/smc-landing"
 import { getCourse } from "@/lib/course-store"
 import { PLAN_PRICES } from "@/lib/plan-pricing"
-import { lessonCount } from "@/lib/course-types"
+import { isPublishableLesson } from "@/lib/course-types"
 
 // The curriculum comes from the course itself, which an admin can change at
 // any moment, so nothing here can be prerendered.
@@ -33,25 +33,17 @@ function minutesOf(duration: string): number {
 export default async function SmcCoursePage() {
   const course = (await getCourse("smc")) ?? null
 
-  const lessons = course
-    ? course.sections.reduce(
-        (n, section) => n + section.lessons.filter((l) => l.titleAr.trim().length > 1).length,
-        0
-      )
-    : 0
-  const minutes = course
-    ? course.sections.reduce(
-        (total, section) =>
-          total + section.lessons.reduce((n, lesson) => n + minutesOf(lesson.duration), 0),
-        0
-      )
-    : 0
+  // Counted off the same lessons the page lists, so the figures in the hero
+  // and the price card can't claim a placeholder nobody will ever watch.
+  const listed = (course?.sections ?? []).flatMap((section) => section.lessons.filter(isPublishableLesson))
+  const lessons = listed.length
+  const minutes = listed.reduce((total, lesson) => total + minutesOf(lesson.duration), 0)
 
   return (
     <SmcLanding
       course={course}
       price={PLAN_PRICES[PLAN]?.amount ?? 379}
-      lessons={lessons || (course ? lessonCount(course) : 0)}
+      lessons={lessons}
       minutes={minutes}
     />
   )

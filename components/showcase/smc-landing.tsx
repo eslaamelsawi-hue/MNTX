@@ -2,7 +2,7 @@ import { TrendingUp } from "lucide-react"
 import { alexandria } from "@/lib/fonts"
 import { ShowcaseFx } from "@/components/showcase/showcase-fx"
 import { SMC } from "@/lib/smc-content"
-import type { Course } from "@/lib/course-types"
+import { isPublishableLesson, type Course } from "@/lib/course-types"
 import s from "@/components/showcase/showcase.module.css"
 
 export type SmcLandingProps = {
@@ -29,13 +29,9 @@ const isLatin = (text: string) => !/[؀-ۿ]/.test(text)
 export function SmcLanding({ course, price, minutes, lessons }: SmcLandingProps) {
   const { nav, hero, ticker, learn, curriculum, price: priceBlock, faq, closing, footer } = SMC
 
-  // Only sections that actually carry a lesson with a title — a half-made
-  // section in the course admin shouldn't show up as curriculum.
+  // A half-made section in the course admin shouldn't show up as curriculum.
   const sections = (course?.sections ?? [])
-    .map((section) => ({
-      ...section,
-      lessons: section.lessons.filter((lesson) => lesson.titleAr.trim().length > 1),
-    }))
+    .map((section) => ({ ...section, lessons: section.lessons.filter(isPublishableLesson) }))
     .filter((section) => section.lessons.length > 0)
 
   return (
