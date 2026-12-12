@@ -1,6 +1,7 @@
 import { TrendingUp } from "lucide-react"
 import { alexandria } from "@/lib/fonts"
 import { ShowcaseFx } from "@/components/showcase/showcase-fx"
+import { SmcCheckoutModal } from "@/components/showcase/smc-checkout-modal"
 import { SMC } from "@/lib/smc-content"
 import type { Course } from "@/lib/course-types"
 import s from "@/components/showcase/showcase.module.css"
@@ -32,7 +33,7 @@ export function SmcLanding({ course, price }: SmcLandingProps) {
             <a href="#learn">{nav.learn}</a>
             <a href="#faq">{nav.faq}</a>
           </div>
-          <a href="/enroll" className={s.pill}>{nav.cta}</a>
+          <SmcCheckoutModal className={s.pill} label={nav.cta} price={price} courseTitle={course?.titleAr ?? priceBlock.cardTitle} />
         </div>
       </nav>
 
@@ -64,10 +65,12 @@ export function SmcLanding({ course, price }: SmcLandingProps) {
               </div>
 
               <div className={`${s.ctas} reveal`} data-reveal>
-                <a href="/enroll" className={s.btnMain}>
-                  {hero.ctaPrimary}
-                  <span className={s.go} aria-hidden="true">←</span>
-                </a>
+                <SmcCheckoutModal
+                  className={s.btnMain}
+                  label={hero.ctaPrimary}
+                  price={price}
+                  courseTitle={course?.titleAr ?? priceBlock.cardTitle}
+                />
                 <a href="#learn" className={s.btnLink}>{hero.ctaSecondary}</a>
               </div>
 
@@ -182,10 +185,12 @@ export function SmcLanding({ course, price }: SmcLandingProps) {
                 <div className={s.row}><span>{priceBlock.rows.format}</span><b>{priceBlock.rows.formatValue}</b></div>
               </div>
 
-              <a href="/enroll" className={s.pCta}>
-                {priceBlock.cta}
-                <span aria-hidden="true">←</span>
-              </a>
+              <SmcCheckoutModal
+                className={s.pCta}
+                label={priceBlock.cta}
+                price={price}
+                courseTitle={course?.titleAr ?? priceBlock.cardTitle}
+              />
               <p className={s.pNote}>{priceBlock.note}</p>
             </div>
 
@@ -238,10 +243,12 @@ export function SmcLanding({ course, price }: SmcLandingProps) {
             <h2 className={s.h2}>{closing.heading}</h2>
             <p className={s.sub} style={{ maxWidth: "46ch", margin: "0 auto" }}>{closing.body}</p>
             <div className={s.ctas} style={{ justifyContent: "center" }}>
-              <a href="/enroll" className={s.btnMain}>
-                {priceBlock.cta}
-                <span className={s.go} aria-hidden="true">←</span>
-              </a>
+              <SmcCheckoutModal
+                className={s.btnMain}
+                label={priceBlock.cta}
+                price={price}
+                courseTitle={course?.titleAr ?? priceBlock.cardTitle}
+              />
             </div>
           </div>
         </div>
@@ -260,7 +267,7 @@ export function SmcLanding({ course, price }: SmcLandingProps) {
           <b>{course?.titleAr ?? priceBlock.cardTitle}</b>
           <span dir="ltr">${price}</span>
         </div>
-        <a href="/enroll" className={s.pill}>{nav.cta}</a>
+        <SmcCheckoutModal className={s.pill} label={nav.cta} price={price} courseTitle={course?.titleAr ?? priceBlock.cardTitle} />
       </div>
     </div>
   )
