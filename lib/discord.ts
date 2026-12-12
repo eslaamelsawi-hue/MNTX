@@ -3,38 +3,72 @@ import { createAdminClient } from "@/lib/supabase/admin"
 
 const DISCORD_API = "https://discord.com/api/v10"
 
+/**
+ * The two ranks a client can hold, and the plan that earns each.
+ *
+ *   max   — VIP MAX, for the 1-on-1 coaching plan
+ *   tier1 — VIP · Tier 1, for the course plan
+ *
+ * Nobody holds both: the rank follows what they bought, so an upgrade takes
+ * the lower one away and a cancellation takes whatever they had.
+ */
+export type DiscordTier = "max" | "tier1"
+
+const ROLE_ENV: Record<DiscordTier, string> = {
+  max: "DISCORD_VIP_ROLE_ID",
+  tier1: "DISCORD_TIER1_ROLE_ID",
+}
+
+/** The plan that earns each rank, best first. */
+const TIER_FOR_PLAN: { plan: string; tier: DiscordTier }[] = [
+  { plan: "coaching", tier: "max" },
+  { plan: "starter", tier: "tier1" },
+]
+
 function configured(): boolean {
-  return !!(process.env.DISCORD_BOT_TOKEN && process.env.DISCORD_GUILD_ID && process.env.DISCORD_VIP_ROLE_ID)
+  return !!(process.env.DISCORD_BOT_TOKEN && process.env.DISCORD_GUILD_ID)
+}
+
+function roleId(tier: DiscordTier): string | undefined {
+  return process.env[ROLE_ENV[tier]]
 }
 
 function botHeaders() {
   return { Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" }
 }
 
-/** Adds the VIP MAX role to a raw Discord user id. Silent no-op if the bot
- *  isn't configured — never blocks the purchase flow that calls this. */
-export async function grantVipRole(discordUserId: string): Promise<void> {
-  if (!configured()) return
+async function changeRole(method: "PUT" | "DELETE", discordUserId: string, tier: DiscordTier): Promise<void> {
+  const role = roleId(tier)
+  if (!configured() || !role) {
+    if (!role) console.warn(`[discord] ${ROLE_ENV[tier]} is not set — ${tier} role not ${method === "PUT" ? "granted" : "removed"}`)
+    return
+  }
   try {
-    await fetch(`${DISCORD_API}/guilds/${process.env.DISCORD_GUILD_ID}/members/${discordUserId}/roles/${process.env.DISCORD_VIP_ROLE_ID}`, {
-      method: "PUT",
-      headers: botHeaders(),
-    })
+    await fetch(
+      `${DISCORD_API}/guilds/${process.env.DISCORD_GUILD_ID}/members/${discordUserId}/roles/${role}`,
+      { method, headers: botHeaders() }
+    )
   } catch (e) {
-    console.error("[discord] grantVipRole failed:", e)
+    console.error(`[discord] ${method} ${tier} role failed:`, e)
   }
 }
 
+/** Adds one rank to a raw Discord user id. Never throws — a Discord outage
+ *  must not fail the purchase that called it. */
+export async function grantRole(discordUserId: string, tier: DiscordTier): Promise<void> {
+  await changeRole("PUT", discordUserId, tier)
+}
+
+export async function revokeRole(discordUserId: string, tier: DiscordTier): Promise<void> {
+  await changeRole("DELETE", discordUserId, tier)
+}
+
+/** Back-compat for callers that only ever knew about VIP MAX. */
+export async function grantVipRole(discordUserId: string): Promise<void> {
+  await grantRole(discordUserId, "max")
+}
 export async function revokeVipRole(discordUserId: string): Promise<void> {
-  if (!configured()) return
-  try {
-    await fetch(`${DISCORD_API}/guilds/${process.env.DISCORD_GUILD_ID}/members/${discordUserId}/roles/${process.env.DISCORD_VIP_ROLE_ID}`, {
-      method: "DELETE",
-      headers: botHeaders(),
-    })
-  } catch (e) {
-    console.error("[discord] revokeVipRole failed:", e)
-  }
+  await revokeRole(discordUserId, "max")
 }
 
 /** Ensures the user has actually joined the server (harmless no-op if
@@ -53,61 +87,81 @@ export async function joinGuildIfNeeded(discordUserId: string, accessToken: stri
   }
 }
 
-/** True if this client may hold the VIP MAX role: a non-cancelled
- *  coaching-plan subscription on file, and not on the block list. */
-async function qualifiesForVip(email: string): Promise<boolean> {
+/**
+ * The rank this client has earned, or null for none.
+ *
+ * An admin can bar someone regardless of what they hold, and a failed block
+ * check counts as barred: if we can't confirm they're allowed, granting is
+ * the wrong way to be wrong.
+ */
+export async function resolveTier(email: string): Promise<DiscordTier | null> {
   const supabase = createAdminClient()
+  const normalized = email.toLowerCase().trim()
 
-  // An admin can bar someone from the role regardless of what they hold.
-  // A failed check is treated as "blocked": if we can't confirm they're
-  // allowed, granting the role is the wrong way to be wrong.
   const { data: blocked, error: blockError } = await supabase.rpc("is_vip_blocked", {
-    p_email: email.toLowerCase().trim(),
+    p_email: normalized,
   })
   if (blockError) {
-    console.error("[discord] VIP block check failed — withholding the role:", blockError)
-    return false
+    console.error("[discord] block check failed — withholding the role:", blockError)
+    return null
   }
-  if (blocked === true) return false
+  if (blocked === true) return null
 
-  const { data } = await supabase
+  const { data: subscriptions } = await supabase
     .from("user_subscriptions")
-    .select("id")
-    .eq("client_email", email.toLowerCase().trim())
-    .eq("plan", "coaching")
+    .select("plan")
+    .eq("client_email", normalized)
     .neq("status", "cancelled")
-    .limit(1)
+
+  const plans = new Set((subscriptions ?? []).map((s) => s.plan))
+  // Best rank they qualify for, so coaching beats the course.
+  return TIER_FOR_PLAN.find(({ plan }) => plans.has(plan))?.tier ?? null
+}
+
+/**
+ * Puts a client's linked Discord account on the rank they've earned, and
+ * takes away any other. Safe to call for anyone: someone who qualifies for
+ * nothing simply loses both.
+ */
+export async function syncDiscordRoleForEmail(email: string): Promise<void> {
+  if (!configured()) return
+  const normalized = email.toLowerCase().trim()
+  const supabase = createAdminClient()
+
+  const { data: link } = await supabase
+    .from("discord_links")
+    .select("discord_user_id")
+    .eq("client_email", normalized)
     .maybeSingle()
-  return !!data
+  if (!link) return
+
+  const tier = await resolveTier(normalized)
+
+  for (const other of ["max", "tier1"] as DiscordTier[]) {
+    if (other !== tier) await revokeRole(link.discord_user_id, other)
+  }
+  if (tier) await grantRole(link.discord_user_id, tier)
+
+  await supabase
+    .from("discord_links")
+    .update({ role_granted: !!tier, updated_at: new Date().toISOString() })
+    .eq("client_email", normalized)
 }
 
-/** Grants the VIP MAX role to a client's linked Discord account — but ONLY
- *  if they actually qualify (a non-cancelled coaching subscription on file).
- *  Called right after a coaching purchase completes, and from the OAuth
- *  callback when a client links Discord after already having coaching.
- *  Safe to call for anyone: silently does nothing if they don't qualify. */
+/** Kept for the callers that predate the second rank; both now mean "put
+ *  them on whatever rank they've earned". */
 export async function grantVipRoleForEmail(email: string): Promise<void> {
-  if (!configured()) return
-  const normalized = email.toLowerCase().trim()
-  if (!(await qualifiesForVip(normalized))) return
-  const supabase = createAdminClient()
-  const { data: link } = await supabase.from("discord_links").select("discord_user_id").eq("client_email", normalized).maybeSingle()
-  if (!link) return
-  await grantVipRole(link.discord_user_id)
-  await supabase.from("discord_links").update({ role_granted: true, updated_at: new Date().toISOString() }).eq("client_email", normalized)
+  await syncDiscordRoleForEmail(email)
 }
 
-/** Revokes the VIP MAX role — called when an admin cancels a coaching
- *  subscription. Keeps the Discord link on file (just marks it un-granted)
- *  so the role comes right back if they're ever re-subscribed. */
+/** Called when an admin cancels a subscription. Re-resolves rather than
+ *  blindly stripping, so losing one plan while holding another leaves the
+ *  client on the rank they still qualify for. */
 export async function revokeVipRoleForEmail(email: string): Promise<void> {
-  if (!configured()) return
-  const normalized = email.toLowerCase().trim()
-  const supabase = createAdminClient()
-  const { data: link } = await supabase.from("discord_links").select("discord_user_id").eq("client_email", normalized).maybeSingle()
-  if (!link) return
-  await revokeVipRole(link.discord_user_id)
-  await supabase.from("discord_links").update({ role_granted: false, updated_at: new Date().toISOString() }).eq("client_email", normalized)
+  await syncDiscordRoleForEmail(email)
 }
 
-export { qualifiesForVip }
+/** True if this client may hold VIP MAX — the old name, kept for callers. */
+export async function qualifiesForVip(email: string): Promise<boolean> {
+  return (await resolveTier(email)) === "max"
+}

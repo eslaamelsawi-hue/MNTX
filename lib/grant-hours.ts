@@ -4,7 +4,7 @@ import { grantAccess } from "@/lib/course-access-store"
 import { createStarterInvites, type TgInvite } from "@/lib/tg-invite"
 import { COURSE_GRANT_PLAN } from "@/lib/course"
 import { createInvoiceForPlan } from "@/lib/invoicing"
-import { grantVipRoleForEmail } from "@/lib/discord"
+import { grantVipRoleForEmail, syncDiscordRoleForEmail } from "@/lib/discord"
 import { CUSTOM_MENTORSHIP_MAX_SESSIONS } from "@/lib/plan-pricing"
 import { completeEnrollment, findAwaitingEnrollment } from "@/lib/mentorship-enrollments"
 
@@ -126,6 +126,12 @@ export async function grantStarterHour(
   }
 
   await createInvoiceForPlan({ clientEmail: normalizedEmail, clientName, plan: "starter", amount })
+
+  // Their Discord rank follows the subscription that was just opened, so it
+  // is set here rather than at each of the payment routes that call this.
+  await syncDiscordRoleForEmail(normalizedEmail).catch((e) =>
+    console.error("[grantStarterHour] discord role sync failed:", e)
+  )
 }
 
 /** Matches "consultation-1h".."consultation-5h" plan ids and returns the
