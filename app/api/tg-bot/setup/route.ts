@@ -46,6 +46,17 @@ export async function GET() {
 
   checks.bot_username = `✅ @${botData.result?.username} (id: ${botData.result?.id})`
 
+  // Is anything else driving this bot? A membership service runs on a bot you
+  // made and handed over, and it receives the bot's updates through a webhook
+  // pointing at its own servers. That is what kicks people out. Revoking the
+  // token in BotFather locks it out instantly and keeps the same @username.
+  const hookRes = await fetch(`${"https://api.telegram.org"}/bot${token}/getWebhookInfo`)
+  const hookData = await hookRes.json() as { ok: boolean; result?: { url?: string } }
+  const hookUrl = hookData.result?.url
+  checks.webhook = hookUrl
+    ? `⚠️ this bot is driven by ${hookUrl} — that service is what removes people. Revoke the token in BotFather.`
+    : "✅ nothing else is driving this bot"
+
   // Test 2: get chat info
   const chatRes = await fetch(`https://api.telegram.org/bot${token}/getChat`, {
     method: "POST",
