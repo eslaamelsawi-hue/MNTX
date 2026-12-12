@@ -9,12 +9,24 @@ export default function AdminPage() {
   const [checking, setChecking] = useState(true)
 
   useEffect(() => {
-    // Check if already has admin session cookie
-    const hasSession = document.cookie.includes("admin_session=")
-    if (hasSession) {
-      setAuthenticated(true)
+    // The session cookie is httpOnly, so `document.cookie` never shows it —
+    // checking there meant every refresh looked like a logged-out visitor and
+    // asked for the password again. The server is the one that can see it.
+    let cancelled = false
+    fetch("/api/admin/session")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) setAuthenticated(!!data.authenticated)
+      })
+      .catch(() => {
+        /* Treated as logged out; the login form still works. */
+      })
+      .finally(() => {
+        if (!cancelled) setChecking(false)
+      })
+    return () => {
+      cancelled = true
     }
-    setChecking(false)
   }, [])
 
   if (checking) {
