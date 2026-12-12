@@ -194,6 +194,7 @@ export function SmcLanding({ course, price }: SmcLandingProps) {
               <p className={s.pNote}>{priceBlock.note}</p>
             </div>
 
+            <div className={s.joinSide}>
             <div className={`${s.compare} reveal`} data-reveal>
               <div className={s.compareHead}>
                 <span>اللي داخل مع الدورة</span>
@@ -224,6 +225,7 @@ export function SmcLanding({ course, price }: SmcLandingProps) {
                   </div>
                 </div>
               ))}
+            </div>
             </div>
           </div>
         </div>

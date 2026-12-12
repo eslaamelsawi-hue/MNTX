@@ -924,7 +924,7 @@
 
 /* ------------------------------------- what the course comes with, too -- */
 
-.extras { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
+.extras { display: flex; flex-direction: column; gap: 14px; }
 .extrasHeading {
   margin: 0;
   font-size: 12px;
@@ -973,3 +973,8 @@
 }
 .perkBody h4 { margin: 0; font-size: 15.5px; font-weight: 800; color: var(--text); line-height: 1.5; }
 .perkBody p { margin: 7px 0 0; font-size: 13px; line-height: 1.9; color: var(--muted); }
+
+/* The column beside the price card: what's included, then what comes with
+ * it. One grid cell, so the extras sit under the list rather than wrapping
+ * onto the next row beneath the card. */
+.joinSide { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
