@@ -123,18 +123,10 @@ export async function GET() {
   }
 
   const orders = await getAllOrders()
-  // Also return remaining token count for dashboard display
-  let remainingTokens: number | null = null
-  try {
-    const supabase = createAdminClient()
-    const { count } = await supabase
-      .from("tg_access_tokens")
-      .select("id", { count: "exact", head: true })
-      .eq("used", false)
-      .eq("plan", "starter")
-    remainingTokens = count ?? 0
-  } catch { /* non-fatal */ }
-  return NextResponse.json({ orders, remainingTokens })
+  // The dashboard used to show how many pre-generated access tokens were
+  // left. Invites are made on demand by our own bot now, so there is no pool
+  // to run down and no number worth showing.
+  return NextResponse.json({ orders, remainingTokens: null })
 }
 
 export async function PATCH(request: Request) {
