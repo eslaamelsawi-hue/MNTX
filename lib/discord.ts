@@ -120,6 +120,31 @@ export async function resolveTier(email: string): Promise<DiscordTier | null> {
 }
 
 /**
+ * Whether Discord actually shows this member wearing a rank.
+ *
+ * The grant is fire-and-forget — a Discord outage must not fail a purchase —
+ * so the stored "granted" flag records an intention, not an outcome. And a
+ * role can be taken off by hand afterwards, by the member or anyone else.
+ * Only Discord knows. Null means we couldn't ask.
+ */
+export async function memberHasTier(discordUserId: string, tier: DiscordTier): Promise<boolean | null> {
+  const role = roleId(tier)
+  if (!configured() || !role) return null
+  try {
+    const res = await fetch(
+      `${DISCORD_API}/guilds/${process.env.DISCORD_GUILD_ID}/members/${discordUserId}`,
+      { headers: { Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}` }, cache: "no-store" }
+    )
+    if (!res.ok) return null
+    const member = (await res.json()) as { roles?: string[] }
+    return (member.roles ?? []).includes(role)
+  } catch (e) {
+    console.error("[discord] member lookup failed:", e)
+    return null
+  }
+}
+
+/**
  * Puts a client's linked Discord account on the rank they've earned, and
  * takes away any other. Safe to call for anyone: someone who qualifies for
  * nothing simply loses both.

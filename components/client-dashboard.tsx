@@ -201,6 +201,9 @@ const t: Record<"en" | "ar", Record<string, string>> = {
     discordBtn: "Join Discord",
     discordConnectVip: "Connect Discord for your VIP role",
     discordConnectPrefix: "Connect Discord for",
+    discordRoleMissing: "Your role isn't on your Discord account right now.",
+    discordReclaim: "Get back",
+    discordReclaiming: "Applying…",
     discordConnectedAs: "Connected as",
     discordVipActive: "VIP MAX active",
     telegramTitle: "Telegram Group",
@@ -306,6 +309,9 @@ const t: Record<"en" | "ar", Record<string, string>> = {
     discordBtn: "انضم لديسكورد",
     discordConnectVip: "اربط ديسكورد للحصول على رتبتك",
     discordConnectPrefix: "اربط ديسكورد للحصول على رتبة",
+    discordRoleMissing: "رتبتك مش موجودة على حسابك في ديسكورد دلوقتي.",
+    discordReclaim: "استرجع رتبة",
+    discordReclaiming: "جارٍ الإضافة…",
     discordConnectedAs: "متصل باسم",
     discordVipActive: "رتبة VIP MAX مفعّلة",
     telegramTitle: "مجموعة تيليجرام",
@@ -382,7 +388,27 @@ export function ClientDashboard() {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([])
   const [bookings, setBookings] = useState<BookingRecord[]>([])
   const [reschedulingBooking, setReschedulingBooking] = useState<BookingRecord | null>(null)
-  const [discordStatus, setDiscordStatus] = useState<{ linked: boolean; username?: string; roleGranted?: boolean; roleName?: string | null } | null>(null)
+  const [discordStatus, setDiscordStatus] = useState<{
+    linked: boolean
+    username?: string
+    roleGranted?: boolean
+    roleName?: string | null
+    tier?: string | null
+    roleActive?: boolean | null
+  } | null>(null)
+  const [reclaiming, setReclaiming] = useState(false)
+
+  /** Puts the client back on the rank they've earned, if it came off. */
+  const reclaimDiscordRole = async () => {
+    setReclaiming(true)
+    try {
+      const res = await fetch("/api/discord/sync", { method: "POST" })
+      const data = await res.json().catch(() => null)
+      if (res.ok && data) setDiscordStatus((prev) => ({ ...(prev ?? { linked: true }), ...data }))
+    } finally {
+      setReclaiming(false)
+    }
+  }
   const [settings, setSettings] = useState<Settings>({})
   const [looked, setLooked] = useState(false)
   const [groupSessions, setGroupSessions] = useState<GroupSession[]>([])
@@ -1203,12 +1229,27 @@ export function ClientDashboard() {
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
                       <span className="text-muted-foreground">
                         {l.discordConnectedAs} <span className="font-medium text-foreground">@{discordStatus.username}</span>
-                        {discordStatus.roleGranted && (
+                        {discordStatus.roleActive && (
                           <span className="ms-1 text-emerald-400">
                             · {discordStatus.roleName ? `${discordStatus.roleName} ✓` : l.discordVipActive}
                           </span>
                         )}
                       </span>
+                      {discordStatus.tier && discordStatus.roleActive === false && (
+                        <div className="mt-2 space-y-1.5">
+                          <p className="text-xs text-amber-400">{l.discordRoleMissing}</p>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-8 w-full gap-1.5 text-xs"
+                            disabled={reclaiming}
+                            onClick={reclaimDiscordRole}
+                          >
+                            <Crown className="h-3.5 w-3.5" />
+                            {reclaiming ? l.discordReclaiming : `${l.discordReclaim} ${discordStatus.roleName ?? ""}`}
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <a href="/api/discord/oauth/start" className="flex items-center gap-2 text-xs font-medium text-primary hover:underline">
