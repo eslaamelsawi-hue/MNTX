@@ -10,15 +10,6 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  // Routes are case-sensitive, and the SMC course page is advertised with
-  // capitals. Anyone who types it in lower case lands on the same page
-  // rather than a 404. These run before the locale middleware.
-  async redirects() {
-    return [
-      { source: "/smc", destination: "/SMC", permanent: false },
-      { source: "/:locale(en|ar)/smc", destination: "/:locale/SMC", permanent: false },
-    ]
-  },
   images: {
     formats: ["image/avif", "image/webp"],
     deviceSizes: [640, 828, 1080, 1200],

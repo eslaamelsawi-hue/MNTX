@@ -57,6 +57,17 @@ export default async function middleware(request: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
+  // The SMC course page is advertised with capitals, and routes are
+  // case-sensitive, so a lower-case visit would 404. Matched with a
+  // case-sensitive regex on purpose: next.config's redirects match either
+  // case, which sent /SMC to itself in a loop.
+  const lowercaseSmc = /^\/(?:(en|ar)\/)?smc\/?$/.exec(request.nextUrl.pathname)
+  if (lowercaseSmc) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${lowercaseSmc[1] ?? routing.defaultLocale}/SMC`;
+    return NextResponse.redirect(url);
+  }
+
   // API routes: only refresh the Supabase session cookie (so an expired
   // access token gets rotated before the route handler reads it) — never
   // run next-intl's locale routing here, since it would try to redirect
