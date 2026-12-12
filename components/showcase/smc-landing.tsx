@@ -167,7 +167,7 @@ export function SmcLanding({ course, price }: SmcLandingProps) {
             </h2>
           </div>
 
-          <div className={s.joinGrid}>
+          <div className={`${s.joinGrid} ${s.joinStretch}`}>
             <div className={`${s.program} reveal`} data-reveal>
               <div className={s.pTop}>
                 <h3>{course?.titleAr ?? priceBlock.cardTitle}</h3>

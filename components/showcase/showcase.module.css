@@ -978,3 +978,12 @@
  * it. One grid cell, so the extras sit under the list rather than wrapping
  * onto the next row beneath the card. */
 .joinSide { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+/* The course page's price card runs the full height of the column beside it,
+ * so the two end on the same line. Opt-in, because the mentorship page wants
+ * its card to stay as tall as its own contents. */
+.joinStretch { align-items: stretch; }
+.joinStretch .program { display: flex; flex-direction: column; }
+/* The detail rows take the slack, which keeps the button and its note
+ * sitting on the bottom edge rather than floating mid-card. */
+.joinStretch .program .rows { margin-bottom: auto; }
