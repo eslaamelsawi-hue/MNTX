@@ -65,7 +65,36 @@ export async function GET() {
 
   checks.chat_title = `✅ "${chatData.result?.title}" (type: ${chatData.result?.type})`
 
-  // Test 3: create a test invite link
+  // Test 3: who else is an admin here.
+  //
+  // A membership bot left in the channel keeps enforcing its own list: it
+  // kicks or bans anyone who joins through a link it didn't issue, which
+  // looks exactly like "I joined and was thrown straight out".
+  const adminsRes = await fetch(`${"https://api.telegram.org"}/bot${token}/getChatAdministrators`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId }),
+  })
+  const adminsData = await adminsRes.json() as {
+    ok: boolean
+    result?: { user: { id: number; is_bot: boolean; username?: string; first_name?: string } }[]
+  }
+
+  let otherBots: string[] = []
+  if (adminsData.ok && adminsData.result) {
+    const admins = adminsData.result.map((a) => a.user)
+    otherBots = admins
+      .filter((u) => u.is_bot && u.id !== botData.result?.id)
+      .map((u) => (u.username ? `@${u.username}` : u.first_name ?? String(u.id)))
+    checks.admins = admins
+      .map((u) => `${u.is_bot ? "🤖" : "👤"} ${u.username ? `@${u.username}` : u.first_name ?? u.id}`)
+      .join(", ")
+    checks.other_bots = otherBots.length
+      ? `⚠️ ${otherBots.join(", ")} — a membership bot here will kick people who join with our links. Remove it.`
+      : "✅ no other bots are admin"
+  }
+
+  // Test 4: create a test invite link
   const inviteRes = await fetch(`https://api.telegram.org/bot${token}/createChatInviteLink`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -87,7 +116,10 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     checks,
-    message: "Everything is working correctly! Telegram invites will be sent on purchase.",
+    message: otherBots.length
+      ? `Invite links work, but ${otherBots.join(", ")} is also an admin here — remove it, or it will keep kicking people who join with our links.`
+      : "Everything is working correctly! Telegram invites will be sent on purchase.",
+    otherBots,
     test_invite_link: inviteData.result?.invite_link,
   })
 }
