@@ -1,6 +1,6 @@
 import "server-only"
 import { grantExtendHours, grantCoaching, EXTEND_PLAN_HOURS, parseConsultationHours } from "@/lib/grant-hours"
-import { createStarterInviteLink } from "@/lib/tg-invite"
+import { createStarterInvites, type TgInvite } from "@/lib/tg-invite"
 import { sendConfirmationEmail } from "@/lib/email"
 import { fulfillConsultation } from "@/lib/consultation"
 import { withVisaFee } from "@/lib/payment-fees"
@@ -54,10 +54,12 @@ export async function fulfillWhopOrder(order: WhopOrderRow, baseUrl: string): Pr
     : undefined
 
   let tgInviteLink: string | null = null
+  let tgInvites: TgInvite[] = []
   if (EXTEND_PLAN_HOURS[planId]) {
     await grantExtendHours(email, planId, undefined, order.full_amount, splitInfo)
   } else if (planId === "starter") {
-    tgInviteLink = await createStarterInviteLink(order.order_id)
+    tgInvites = await createStarterInvites(order.order_id)
+    tgInviteLink = tgInvites[0]?.link ?? null
   } else if (planId === "coaching") {
     const res = await grantCoaching(email, order.order_id, undefined, order.full_amount, splitInfo)
     tgInviteLink = res.tgInviteLink
@@ -70,6 +72,7 @@ export async function fulfillWhopOrder(order: WhopOrderRow, baseUrl: string): Pr
     amount: `$${withVisaFee(Number(order.charge_amount))}`,
     orderId: order.order_id,
     tgInviteLink,
+    tgInvites,
   })
 }
 

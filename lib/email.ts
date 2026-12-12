@@ -12,10 +12,19 @@ interface ConfirmationEmailOptions {
   amount?: string   // e.g. "$49.00" or "49 USDT"
   orderId: string
   tgInviteLink?: string | null
+  /** One per channel, each link usable once. Takes precedence over the single
+   *  link above, which stays for the callers that only ever had one. */
+  tgInvites?: { title: string; link: string }[] | null
 }
 
 function buildConfirmationHtml(opts: ConfirmationEmailOptions): string {
   const { planLabel, amount, orderId, tgInviteLink } = opts
+  const invites =
+    opts.tgInvites && opts.tgInvites.length > 0
+      ? opts.tgInvites
+      : tgInviteLink
+        ? [{ title: `${planLabel} Plan`, link: tgInviteLink }]
+        : []
   const year = new Date().getFullYear()
 
   const amountRow = amount
@@ -31,13 +40,19 @@ function buildConfirmationHtml(opts: ConfirmationEmailOptions): string {
         <td style="padding:28px 24px;text-align:center">
           <p style="margin:0 0 12px;font-size:18px;font-weight:700;color:#ffffff">&#x1f389; Your Telegram Access</p>
           <p style="margin:0 0 22px;font-size:14px;color:#aaaaaa;line-height:1.7">
-            Click the button below to join the private ${planLabel} Plan Telegram group. This link can only be used once.
+            ${invites.length > 1
+              ? "Join each of your private channels below. Every link works once, and only for you."
+              : "Click the button below to join your private Telegram channel. This link can only be used once."}
           </p>
-          ${tgInviteLink
-            ? `<a href="${tgInviteLink}"
-               style="display:block;background:#0ea5e9;color:#ffffff;font-size:16px;font-weight:700;text-decoration:none;padding:16px 24px;border-radius:8px;text-align:center">
-              Join Telegram Group
+          ${invites.length > 0
+            ? invites
+                .map(
+                  (invite) => `<a href="${invite.link}"
+               style="display:block;margin-bottom:10px;background:#0ea5e9;color:#ffffff;font-size:16px;font-weight:700;text-decoration:none;padding:16px 24px;border-radius:8px;text-align:center">
+              Join ${invite.title}
             </a>`
+                )
+                .join("")
             : `<p style="margin:0;font-size:14px;color:#aaaaaa">Your access link will be sent to you shortly by our team.</p>`
           }
         </td>

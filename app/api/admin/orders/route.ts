@@ -6,7 +6,7 @@ import { sendConfirmationEmail } from "@/lib/email"
 import { grantExtendHours, grantCoaching, parseConsultationHours } from "@/lib/grant-hours"
 import { fulfillConsultation } from "@/lib/consultation"
 import { sendConsultationEmails } from "@/lib/consultation-email"
-import { createStarterInviteLink } from "@/lib/tg-invite"
+import { createStarterInvites, type TgInvite } from "@/lib/tg-invite"
 import { markInstallmentPaid } from "@/lib/invoicing"
 import { fulfillWhopOrder, settleWhopOrderIfPaid } from "@/lib/whop-fulfillment"
 import { fulfillInstapayOrder, sendInstapayRejectionEmail } from "@/lib/instapay-orders"
@@ -274,8 +274,10 @@ export async function PATCH(request: Request) {
     // Claim a TG token and send confirmation email for starter / coaching plan
     const planLabel = order.plan.charAt(0).toUpperCase() + order.plan.slice(1).replace(/-/g, " ")
     let tgInviteLink: string | null = null
+  let tgInvites: TgInvite[] = []
     if (order.plan === "starter") {
-      tgInviteLink = await createStarterInviteLink(orderId)
+      tgInvites = await createStarterInvites(orderId)
+      tgInviteLink = tgInvites[0]?.link ?? null
     } else if (order.plan === "coaching") {
       // Grant 10 hours + academy access + a Telegram course link.
       const res = await grantCoaching(order.email, orderId, undefined, parseFloat(order.amount), splitInfo)
@@ -287,6 +289,7 @@ export async function PATCH(request: Request) {
       amount: `${order.amount} USDT`,
       orderId,
       tgInviteLink,
+      tgInvites,
     })
 
     return NextResponse.json({ success: true })
@@ -320,6 +323,7 @@ export async function PATCH(request: Request) {
 
     const planLabel = order.plan.charAt(0).toUpperCase() + order.plan.slice(1).replace(/-/g, " ")
     let tgInviteLink: string | null = null
+  let tgInvites: TgInvite[] = []
     if (order.plan === "starter") {
       const botUsername = process.env.TG_BOT_USERNAME
       console.log(`[resend_email] orderId=${orderId} TG_BOT_USERNAME=${botUsername ? 'SET' : 'NOT SET'}`)
@@ -332,7 +336,8 @@ export async function PATCH(request: Request) {
         tgInviteLink = `https://t.me/${botUsername}?start=accesstoken_${existingToken}`
       } else {
         console.log(`[resend_email] claiming new token for orderId=${orderId}`)
-        tgInviteLink = await createStarterInviteLink(orderId)
+        tgInvites = await createStarterInvites(orderId)
+      tgInviteLink = tgInvites[0]?.link ?? null
         console.log(`[resend_email] tgInviteLink=${tgInviteLink ? 'GOT URL' : 'NULL - pool empty or bot username missing'}`)
       }
       if (!tgInviteLink) {
@@ -345,6 +350,7 @@ export async function PATCH(request: Request) {
       amount: `${order.amount} USDT`,
       orderId,
       tgInviteLink,
+      tgInvites,
     })
 
     return NextResponse.json({ success: true })

@@ -1,7 +1,7 @@
 import "server-only"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { grantAccess } from "@/lib/course-access-store"
-import { createStarterInviteLink } from "@/lib/tg-invite"
+import { createStarterInvites, type TgInvite } from "@/lib/tg-invite"
 import { COURSE_GRANT_PLAN } from "@/lib/course"
 import { createInvoiceForPlan } from "@/lib/invoicing"
 import { grantVipRoleForEmail } from "@/lib/discord"
@@ -179,7 +179,7 @@ export async function grantCoaching(
   name?: string,
   amount?: number,
   splitInfo?: { firstAmount: number; secondAmount: number }
-): Promise<{ tgInviteLink: string | null; alreadyFulfilled: boolean }> {
+): Promise<{ tgInviteLink: string | null; tgInvites: TgInvite[]; alreadyFulfilled: boolean }> {
   const supabase = createAdminClient()
   const normalizedEmail = email.toLowerCase().trim()
 
@@ -201,7 +201,7 @@ export async function grantCoaching(
   // Already fulfilled this exact order — don't grant again or waste a TG token.
   if (existing?.notes && existing.notes.includes(orderRef)) {
     if (enrollment) await completeEnrollment(enrollment, orderRef)
-    return { tgInviteLink: null, alreadyFulfilled: true }
+    return { tgInviteLink: null, tgInvites: [], alreadyFulfilled: true }
   }
 
   // 1) Mentorship hours (1 session = 1 hour)
@@ -237,8 +237,10 @@ export async function grantCoaching(
 
   // 3) Telegram course access link
   let tgInviteLink: string | null = null
+  let tgInvites: TgInvite[] = []
   try {
-    tgInviteLink = await createStarterInviteLink(orderRef)
+    tgInvites = await createStarterInvites(orderRef)
+    tgInviteLink = tgInvites[0]?.link ?? null
   } catch (e) {
     console.error("[grantCoaching] telegram invite failed:", e)
   }
@@ -259,5 +261,5 @@ export async function grantCoaching(
     }
   }
 
-  return { tgInviteLink, alreadyFulfilled: false }
+  return { tgInviteLink, tgInvites, alreadyFulfilled: false }
 }

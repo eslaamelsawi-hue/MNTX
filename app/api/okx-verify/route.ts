@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import crypto from "crypto"
 import { getOrder, updateOrder } from "@/lib/okx-orders"
 import { grantExtendHours, grantExtendHoursIfMissing, grantCoaching, parseConsultationHours } from "@/lib/grant-hours"
-import { createStarterInviteLink } from "@/lib/tg-invite"
+import { createStarterInvites, type TgInvite } from "@/lib/tg-invite"
 import { sendConfirmationEmail } from "@/lib/email"
 import { fulfillConsultation } from "@/lib/consultation"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -162,8 +162,10 @@ export async function POST(request: Request) {
 
     // Generate Telegram invite link for starter / coaching subscribers
     let tgInviteLink: string | null = null
+  let tgInvites: TgInvite[] = []
     if (order.plan === "starter") {
-      tgInviteLink = await createStarterInviteLink(orderId)
+      tgInvites = await createStarterInvites(orderId)
+      tgInviteLink = tgInvites[0]?.link ?? null
       if (!tgInviteLink) {
         console.error("[okx-verify] WARNING: No TG token available — check tg_access_tokens table has unused rows")
       }
@@ -181,6 +183,7 @@ export async function POST(request: Request) {
       amount: `${order.amount} USDT`,
       orderId,
       tgInviteLink,
+      tgInvites,
     })
 
     return NextResponse.json({

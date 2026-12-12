@@ -13,8 +13,10 @@
  *
  * What it needs:
  *   TG_BOT_TOKEN  — the bot's token
- *   TG_CHAT_ID    — the channel/group id, e.g. -1002128842346
- * and the bot must be an admin of that chat with "Invite Users via Link".
+ *   TG_CHAT_ID    — the channel/group id, e.g. -1002128842346. Several are
+ *                   written comma-separated, and a buyer gets a link to each.
+ * and the bot must be an admin of every one of them, with "Invite Users via
+ * Link". If the bot is missing from one channel the others still go out.
  */
 
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -30,6 +32,35 @@ type InviteResult = {
   link?: string
   /** Set when it failed, in words an admin can act on. */
   problem?: string
+}
+
+/** One channel's invite, with the channel's own name for the email. */
+export type TgInvite = { chatId: string; title: string; link: string }
+
+/** The configured channels, in order. One id or several, comma-separated. */
+function configuredChatIds(): string[] {
+  return (process.env.TG_CHAT_ID ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean)
+}
+
+/** The channel's own title, so the email names it. Falls back to a generic. */
+async function chatTitle(chatId: string): Promise<string> {
+  const token = process.env.TG_BOT_TOKEN
+  if (!token) return "Telegram"
+  try {
+    const res = await fetch(`${TELEGRAM_API}/bot${token}/getChat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId }),
+      cache: "no-store",
+    })
+    const data = (await res.json()) as { ok: boolean; result?: { title?: string } }
+    return data.result?.title?.trim() || "Telegram"
+  } catch {
+    return "Telegram"
+  }
 }
 
 /** Tells the admin once, so a buyer never silently loses their access. */
@@ -101,38 +132,70 @@ async function requestInviteLink(chatId: string, orderRef?: string): Promise<Inv
  * Null when one couldn't be made — the caller carries on without a link and
  * an admin is emailed, rather than the purchase failing.
  */
-export async function createStarterInviteLink(orderRef?: string): Promise<string | null> {
-  const chatId = process.env.TG_CHAT_ID
-  if (!chatId) {
+export async function createStarterInvites(orderRef?: string): Promise<TgInvite[]> {
+  const chatIds = configuredChatIds()
+  if (chatIds.length === 0) {
     console.error("[tg-invite] TG_CHAT_ID is not set — no invite sent")
-    await alertAdmin("TG_CHAT_ID is not set, so no channel to invite anyone to.", orderRef)
-    return null
+    await alertAdmin("TG_CHAT_ID is not set, so there is no channel to invite anyone to.", orderRef)
+    return []
   }
 
-  const result = await requestInviteLink(chatId, orderRef)
-  if (!result.ok || !result.link) {
-    console.error("[tg-invite]", result.problem)
-    await alertAdmin(result.problem ?? "Unknown error.", orderRef)
-    return null
+  // One channel being misconfigured shouldn't cost the buyer the others, so
+  // each is asked for separately and failures are collected, not thrown.
+  const results = await Promise.all(
+    chatIds.map(async (chatId): Promise<TgInvite | { chatId: string; problem: string }> => {
+      const result = await requestInviteLink(chatId, orderRef)
+      if (!result.ok || !result.link) {
+        return { chatId, problem: result.problem ?? "Unknown error." }
+      }
+      return { chatId, title: await chatTitle(chatId), link: result.link }
+    })
+  )
+
+  const invites = results.filter((r): r is TgInvite => "link" in r)
+  const failures = results.filter((r): r is { chatId: string; problem: string } => "problem" in r)
+
+  for (const failure of failures) {
+    console.error(`[tg-invite] ${failure.chatId}: ${failure.problem}`)
+  }
+  if (failures.length > 0) {
+    await alertAdmin(
+      failures.map((f) => `Channel ${f.chatId}: ${f.problem}`).join("\n"),
+      orderRef
+    )
   }
 
   // Logged so support can see what a buyer was sent, and so a link can be
   // revoked later if the payment is reversed. A logging failure must not
-  // cost the buyer their link.
-  try {
-    const supabase = createAdminClient()
-    await supabase.from("tg_invites").insert({
-      order_ref: orderRef ?? null,
-      chat_id: chatId,
-      invite_link: result.link,
-      plan: "starter",
-      expires_at: new Date(Date.now() + LINK_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString(),
-    })
-  } catch (e) {
-    console.error("[tg-invite] invite created but not logged:", e)
+  // cost the buyer their links.
+  if (invites.length > 0) {
+    try {
+      const supabase = createAdminClient()
+      const expiresAt = new Date(Date.now() + LINK_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString()
+      await supabase.from("tg_invites").insert(
+        invites.map((invite) => ({
+          order_ref: orderRef ?? null,
+          chat_id: invite.chatId,
+          invite_link: invite.link,
+          plan: "starter",
+          expires_at: expiresAt,
+        }))
+      )
+    } catch (e) {
+      console.error("[tg-invite] invites created but not logged:", e)
+    }
   }
 
-  return result.link
+  return invites
+}
+
+/**
+ * The first channel's invite, for the callers that still pass a single link
+ * around. Prefer createStarterInvites, which gives every channel's.
+ */
+export async function createStarterInviteLink(orderRef?: string): Promise<string | null> {
+  const invites = await createStarterInvites(orderRef)
+  return invites[0]?.link ?? null
 }
 
 /**
@@ -142,8 +205,18 @@ export async function createStarterInviteLink(orderRef?: string): Promise<string
  */
 export async function revokeInviteLink(inviteLink: string): Promise<boolean> {
   const token = process.env.TG_BOT_TOKEN
-  const chatId = process.env.TG_CHAT_ID
-  if (!token || !chatId) return false
+  if (!token) return false
+
+  const supabase = createAdminClient()
+  // Which channel it belongs to is recorded, so a link from the second
+  // channel isn't revoked against the first.
+  const { data: row } = await supabase
+    .from("tg_invites")
+    .select("chat_id")
+    .eq("invite_link", inviteLink)
+    .maybeSingle()
+  const chatId = row?.chat_id ?? configuredChatIds()[0]
+  if (!chatId) return false
 
   try {
     const res = await fetch(`${TELEGRAM_API}/bot${token}/revokeChatInviteLink`, {
@@ -155,7 +228,6 @@ export async function revokeInviteLink(inviteLink: string): Promise<boolean> {
     const data = (await res.json()) as { ok: boolean }
     if (!data.ok) return false
 
-    const supabase = createAdminClient()
     await supabase
       .from("tg_invites")
       .update({ revoked_at: new Date().toISOString() })

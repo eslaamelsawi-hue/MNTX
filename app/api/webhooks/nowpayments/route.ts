@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import crypto from "crypto"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { grantExtendHours, grantCoaching, EXTEND_PLAN_HOURS, parseConsultationHours } from "@/lib/grant-hours"
-import { createStarterInviteLink } from "@/lib/tg-invite"
+import { createStarterInvites, type TgInvite } from "@/lib/tg-invite"
 import { sendConfirmationEmail } from "@/lib/email"
 import { fulfillConsultation } from "@/lib/consultation"
 import { markInstallmentPaid } from "@/lib/invoicing"
@@ -127,12 +127,14 @@ export async function POST(request: Request) {
     }
 
     if (isStarterPlan) {
-      const tgInviteLink = await createStarterInviteLink(`Starter-NP-${String(order_id).slice(-6)}`)
+      const tgInvites = await createStarterInvites(`Starter-NP-${String(order_id).slice(-6)}`)
+      const tgInviteLink = tgInvites[0]?.link ?? null
       await sendConfirmationEmail({
         to: email,
         planLabel: "Starter",
         orderId: String(order_id),
         tgInviteLink,
+        tgInvites,
       })
     }
 

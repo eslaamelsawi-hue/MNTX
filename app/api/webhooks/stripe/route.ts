@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import Stripe from "stripe"
-import { createStarterInviteLink } from "@/lib/tg-invite"
+import { createStarterInvites, type TgInvite } from "@/lib/tg-invite"
 import { sendConfirmationEmail } from "@/lib/email"
 
 export async function POST(request: Request) {
@@ -56,7 +56,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const tgInviteLink = await createStarterInviteLink(`Starter-Stripe-${session.id.slice(-6)}`)
+    const tgInvites = await createStarterInvites(`Starter-Stripe-${session.id.slice(-6)}`)
+    const tgInviteLink = tgInvites[0]?.link ?? null
 
     const amountFormatted = session.amount_total
       ? `$${(session.amount_total / 100).toFixed(2)}`
@@ -68,6 +69,7 @@ export async function POST(request: Request) {
       amount: amountFormatted,
       orderId: session.id,
       tgInviteLink,
+      tgInvites,
     })
   } catch (err) {
     console.error("[stripe-webhook] Post-payment actions failed:", err)

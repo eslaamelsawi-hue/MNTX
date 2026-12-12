@@ -1,6 +1,6 @@
 import "server-only"
 import { grantExtendHours, grantCoaching, EXTEND_PLAN_HOURS, parseConsultationHours } from "@/lib/grant-hours"
-import { createStarterInviteLink } from "@/lib/tg-invite"
+import { createStarterInvites, type TgInvite } from "@/lib/tg-invite"
 import { sendConfirmationEmail, sendNotificationEmail } from "@/lib/email"
 import { fulfillConsultation } from "@/lib/consultation"
 import { formatEgp } from "@/lib/egp"
@@ -52,10 +52,12 @@ export async function fulfillInstapayOrder(order: InstapayOrderRow, baseUrl: str
     : undefined
 
   let tgInviteLink: string | null = null
+  let tgInvites: TgInvite[] = []
   if (EXTEND_PLAN_HOURS[planId]) {
     await grantExtendHours(email, planId, undefined, order.full_amount, splitInfo)
   } else if (planId === "starter") {
-    tgInviteLink = await createStarterInviteLink(order.order_id)
+    tgInvites = await createStarterInvites(order.order_id)
+    tgInviteLink = tgInvites[0]?.link ?? null
   } else if (planId === "coaching") {
     const res = await grantCoaching(email, order.order_id, undefined, order.full_amount, splitInfo)
     tgInviteLink = res.tgInviteLink
@@ -68,6 +70,7 @@ export async function fulfillInstapayOrder(order: InstapayOrderRow, baseUrl: str
     amount: `${formatEgp(Number(order.amount_egp))} EGP ($${order.charge_amount})`,
     orderId: order.order_id,
     tgInviteLink,
+    tgInvites,
   })
 }
 
