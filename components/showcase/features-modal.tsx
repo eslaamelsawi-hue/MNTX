@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
+import { alexandria } from "@/lib/fonts"
 import type { FeatureGroup } from "@/lib/landing-content"
 import s from "@/components/showcase/features-modal.module.css"
 
@@ -49,7 +50,11 @@ export function FeaturesModal({ label, heading, sub, groups, className }: Featur
 
       {open && mounted && createPortal(
         <div
-          className={s.overlay}
+          // Rendered at the top of the document, so it is outside the page's
+          // own RTL/Arabic wrapper and has to declare both for itself.
+          dir="rtl"
+          lang="ar"
+          className={`${alexandria.className} ${s.overlay}`}
           role="dialog"
           aria-modal="true"
           aria-label={heading}
