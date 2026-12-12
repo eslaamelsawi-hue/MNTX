@@ -23,11 +23,17 @@
   position: fixed;
   inset: 0;
   z-index: 200;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  /* `safe` keeps the top reachable when the panel is taller than the screen,
+   * which is where centred overlays clip their own first and last rows. */
+  align-content: safe center;
   padding: 16px;
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: rgba(5, 5, 5, 0.78);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -39,7 +45,6 @@
   gap: 16px;
   width: 100%;
   max-width: 1040px;
-  margin: auto;
   align-items: start;
 }
 /* The summary sits beside the steps on a wide screen and above them on a
