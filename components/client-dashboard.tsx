@@ -199,7 +199,8 @@ const t: Record<"en" | "ar", Record<string, string>> = {
     discordTitle: "Discord Community",
     discordDesc: "Join our active Discord server for daily insights, signals, and peer support.",
     discordBtn: "Join Discord",
-    discordConnectVip: "Connect Discord for VIP MAX role",
+    discordConnectVip: "Connect Discord for your VIP role",
+    discordConnectPrefix: "Connect Discord for",
     discordConnectedAs: "Connected as",
     discordVipActive: "VIP MAX active",
     telegramTitle: "Telegram Group",
@@ -303,7 +304,8 @@ const t: Record<"en" | "ar", Record<string, string>> = {
     discordTitle: "مجتمع ديسكورد",
     discordDesc: "انضم إلى خادم Discord النشط للحصول على رؤى يومية وإشارات ودعم.",
     discordBtn: "انضم لديسكورد",
-    discordConnectVip: "اربط ديسكورد للحصول على رتبة VIP MAX",
+    discordConnectVip: "اربط ديسكورد للحصول على رتبتك",
+    discordConnectPrefix: "اربط ديسكورد للحصول على رتبة",
     discordConnectedAs: "متصل باسم",
     discordVipActive: "رتبة VIP MAX مفعّلة",
     telegramTitle: "مجموعة تيليجرام",
@@ -380,7 +382,7 @@ export function ClientDashboard() {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([])
   const [bookings, setBookings] = useState<BookingRecord[]>([])
   const [reschedulingBooking, setReschedulingBooking] = useState<BookingRecord | null>(null)
-  const [discordStatus, setDiscordStatus] = useState<{ linked: boolean; username?: string; roleGranted?: boolean } | null>(null)
+  const [discordStatus, setDiscordStatus] = useState<{ linked: boolean; username?: string; roleGranted?: boolean; roleName?: string | null } | null>(null)
   const [settings, setSettings] = useState<Settings>({})
   const [looked, setLooked] = useState(false)
   const [groupSessions, setGroupSessions] = useState<GroupSession[]>([])
@@ -1201,12 +1203,19 @@ export function ClientDashboard() {
                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
                       <span className="text-muted-foreground">
                         {l.discordConnectedAs} <span className="font-medium text-foreground">@{discordStatus.username}</span>
-                        {discordStatus.roleGranted && <span className="ms-1 text-emerald-400">· {l.discordVipActive}</span>}
+                        {discordStatus.roleGranted && (
+                          <span className="ms-1 text-emerald-400">
+                            · {discordStatus.roleName ? `${discordStatus.roleName} ✓` : l.discordVipActive}
+                          </span>
+                        )}
                       </span>
                     </div>
                   ) : (
                     <a href="/api/discord/oauth/start" className="flex items-center gap-2 text-xs font-medium text-primary hover:underline">
-                      <Crown className="h-3.5 w-3.5 shrink-0" />{l.discordConnectVip}
+                      <Crown className="h-3.5 w-3.5 shrink-0" />
+                      {discordStatus?.roleName
+                        ? `${l.discordConnectPrefix} ${discordStatus.roleName}`
+                        : l.discordConnectVip}
                     </a>
                   )}
                 </div>

@@ -90,9 +90,11 @@ export async function joinGuildIfNeeded(discordUserId: string, accessToken: stri
 /**
  * The rank this client has earned, or null for none.
  *
- * An admin can bar someone regardless of what they hold, and a failed block
- * check counts as barred: if we can't confirm they're allowed, granting is
- * the wrong way to be wrong.
+ * An admin's block is a ceiling rather than a ban: someone on the list can't
+ * hold VIP MAX, but still gets Tier 1 if they hold any plan at all, so being
+ * barred from the top rank doesn't shut them out of the server. A failed
+ * block check applies the same ceiling — if we can't confirm they're allowed
+ * the top rank, withholding it is the right way to be wrong.
  */
 export async function resolveTier(email: string): Promise<DiscordTier | null> {
   const supabase = createAdminClient()
@@ -101,11 +103,8 @@ export async function resolveTier(email: string): Promise<DiscordTier | null> {
   const { data: blocked, error: blockError } = await supabase.rpc("is_vip_blocked", {
     p_email: normalized,
   })
-  if (blockError) {
-    console.error("[discord] block check failed — withholding the role:", blockError)
-    return null
-  }
-  if (blocked === true) return null
+  if (blockError) console.error("[discord] block check failed — capping at Tier 1:", blockError)
+  const cappedAtTier1 = blockError !== null || blocked === true
 
   const { data: subscriptions } = await supabase
     .from("user_subscriptions")
@@ -115,7 +114,9 @@ export async function resolveTier(email: string): Promise<DiscordTier | null> {
 
   const plans = new Set((subscriptions ?? []).map((s) => s.plan))
   // Best rank they qualify for, so coaching beats the course.
-  return TIER_FOR_PLAN.find(({ plan }) => plans.has(plan))?.tier ?? null
+  const earned = TIER_FOR_PLAN.find(({ plan }) => plans.has(plan))?.tier ?? null
+  if (!earned) return null
+  return cappedAtTier1 ? "tier1" : earned
 }
 
 /**
