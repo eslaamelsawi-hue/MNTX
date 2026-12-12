@@ -21,6 +21,8 @@ export const MAX_APPROVED_SEATS = 5
  */
 export async function getApprovedSeatsStatus(): Promise<{
   approvedCount: number
+  /** Of those, the ones booked and paid for through the landing page. */
+  reservedCount: number
   seatsFull: boolean
   remaining: number
   batch: string
@@ -45,10 +47,12 @@ export async function getApprovedSeatsStatus(): Promise<{
 
   // A missing table or a failed count must never invent seats that aren't
   // there, but it also mustn't shut the form: treat it as zero taken.
-  const approvedCount = (approved.error ? 0 : approved.count ?? 0) + (reserved.error ? 0 : reserved.count ?? 0)
+  const reservedCount = reserved.error ? 0 : reserved.count ?? 0
+  const approvedCount = (approved.error ? 0 : approved.count ?? 0) + reservedCount
 
   return {
     approvedCount,
+    reservedCount,
     seatsFull: approvedCount >= batch.seats,
     remaining: Math.max(0, batch.seats - approvedCount),
     batch: batch.key,

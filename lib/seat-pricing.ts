@@ -35,9 +35,13 @@ function percentOff(list: number, price: number): number {
  *
  * A batch can open with a launch price for its first seat or two; once those
  * are taken the price goes back to the configured one for everybody else.
- * Taken means the same thing it means for seats — an approved application or
- * a booking that has been paid for or is waiting on confirmation — so the
- * offer can't be claimed twice while a transfer is being checked.
+ *
+ * Only seats booked through this page count against the offer. An applicant
+ * approved from /apply takes a seat in the batch but was quoted the standard
+ * price, so counting them would burn the launch offer on someone who never
+ * got it. A booking counts as soon as the customer says they've paid, so the
+ * offer can't be claimed twice while a transfer is being checked; rejecting
+ * one gives it back.
  *
  * Every price the customer is shown, and every amount they are charged,
  * comes from here, so the page and the checkout can't drift apart.
@@ -70,7 +74,7 @@ export async function getSeatPricing(): Promise<SeatPricing> {
       if (row.key === INTRO_SEATS_KEY) introSeats = Math.floor(value)
     }
 
-    const left = introSeats - seats.approvedCount
+    const left = introSeats - seats.reservedCount
     if (introPrice > 0 && left > 0) {
       return {
         listPrice: pricing.price,
