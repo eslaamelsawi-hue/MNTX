@@ -11,7 +11,11 @@ export type SmcCard = { title: string; body: string }
 export type SmcFaq = { q: string; a: string }
 
 export const SMC = {
-  nav: { learn: "اللي هتتعلمه", curriculum: "المنهج", faq: "الأسئلة", cta: "اشترك الآن" },
+  nav: { learn: "اللي هتتعلمه", faq: "الأسئلة", cta: "اشترك الآن" },
+
+  /** The course as it is actually delivered. Stated rather than counted off
+   *  the course admin, whose lesson list is still being built. */
+  stats: { lessons: 13, duration: "12 ساعة" },
 
   hero: {
     eyebrow: "MENTIX · ADVANCED SMC",
@@ -20,7 +24,7 @@ export const SMC = {
     lead: "مفاهيم المال الذكي من الصفر — هيكل السوق، السيولة، وكتل الأوامر، وإزاي تترجمهم لدخول وخروج واضح على الشارت. مش مصطلحات، طريقة شغل.",
     tags: ["هيكل السوق", "السيولة", "كتل الأوامر", "التنفيذ"],
     ctaPrimary: "اشترك في الدورة",
-    ctaSecondary: "شوف المنهج",
+    ctaSecondary: "اللي هتتعلمه",
     note: "دفعة واحدة، والوصول بيفضل معاك.",
   },
 
@@ -64,13 +68,6 @@ export const SMC = {
         body: "إزاي ترجع لصفقة خسرانة وتعرف الغلط كان في التحليل ولا في التنفيذ ولا في الصبر.",
       },
     ] as SmcCard[],
-  },
-
-  curriculum: {
-    kicker: "CURRICULUM",
-    heading: "المنهج",
-    sub: "الدروس بالترتيب، ومدة كل واحد.",
-    freeLabel: "معاينة مجانية",
   },
 
   price: {

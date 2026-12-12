@@ -2,37 +2,20 @@ import { TrendingUp } from "lucide-react"
 import { alexandria } from "@/lib/fonts"
 import { ShowcaseFx } from "@/components/showcase/showcase-fx"
 import { SMC } from "@/lib/smc-content"
-import { isPublishableLesson, type Course } from "@/lib/course-types"
+import type { Course } from "@/lib/course-types"
 import s from "@/components/showcase/showcase.module.css"
 
 export type SmcLandingProps = {
+  /** Read only for its name and strapline; the figures are stated in content. */
   course: Course | null
   price: number
-  /** Total minutes across every lesson that has a duration. */
-  minutes: number
-  lessons: number
-}
-
-/** 95 → "1 ساعة و35 دقيقة"; under an hour stays in minutes. */
-function readableDuration(minutes: number): string {
-  if (minutes <= 0) return "—"
-  const hours = Math.floor(minutes / 60)
-  const rest = minutes % 60
-  if (!hours) return `${rest} دقيقة`
-  if (!rest) return hours === 1 ? "ساعة" : `${hours} ساعات`
-  return `${hours === 1 ? "ساعة" : `${hours} ساعات`} و${rest} دقيقة`
 }
 
 /** Latin-only ticker items are laid out left-to-right; see the ticker CSS. */
-const isLatin = (text: string) => !/[؀-ۿ]/.test(text)
+const isLatin = (text: string) => !/[\u0600-\u06FF]/.test(text)
 
-export function SmcLanding({ course, price, minutes, lessons }: SmcLandingProps) {
-  const { nav, hero, ticker, learn, curriculum, price: priceBlock, faq, closing, footer } = SMC
-
-  // A half-made section in the course admin shouldn't show up as curriculum.
-  const sections = (course?.sections ?? [])
-    .map((section) => ({ ...section, lessons: section.lessons.filter(isPublishableLesson) }))
-    .filter((section) => section.lessons.length > 0)
+export function SmcLanding({ course, price }: SmcLandingProps) {
+  const { nav, hero, ticker, learn, stats, price: priceBlock, faq, closing, footer } = SMC
 
   return (
     <div dir="rtl" lang="ar" data-showcase className={`${alexandria.className} ${s.page}`}>
@@ -47,7 +30,6 @@ export function SmcLanding({ course, price, minutes, lessons }: SmcLandingProps)
           </a>
           <div className={s.links}>
             <a href="#learn">{nav.learn}</a>
-            <a href="#curriculum">{nav.curriculum}</a>
             <a href="#faq">{nav.faq}</a>
           </div>
           <a href="/enroll" className={s.pill}>{nav.cta}</a>
@@ -86,7 +68,7 @@ export function SmcLanding({ course, price, minutes, lessons }: SmcLandingProps)
                   {hero.ctaPrimary}
                   <span className={s.go} aria-hidden="true">←</span>
                 </a>
-                <a href="#curriculum" className={s.btnLink}>{hero.ctaSecondary}</a>
+                <a href="#learn" className={s.btnLink}>{hero.ctaSecondary}</a>
               </div>
 
               <div className={`${s.status} reveal`} data-reveal>
@@ -103,8 +85,8 @@ export function SmcLanding({ course, price, minutes, lessons }: SmcLandingProps)
                     <span>دفعة واحدة</span>
                   </div>
                   <div className={s.cell}>
-                    <b>{lessons || "—"}</b>
-                    <span>دروس</span>
+                    <b>{stats.lessons}</b>
+                    <span>درس</span>
                   </div>
                   <div className={s.cell}>
                     <b>∞</b>
@@ -172,47 +154,8 @@ export function SmcLanding({ course, price, minutes, lessons }: SmcLandingProps)
         </div>
       </section>
 
-      {/* ----------------------------------------------------- curriculum */}
-      <section className={`${s.section} ${s.band}`} id="curriculum">
-        <div className={s.wrap}>
-          <div className={s.head}>
-            <div className={`${s.kicker} reveal`} data-reveal>{curriculum.kicker}</div>
-            <h2 className={`${s.h2} reveal`} data-reveal>
-              {curriculum.heading}<span className={s.dot}>.</span>
-            </h2>
-            <p className={`${s.sub} reveal`} data-reveal>{curriculum.sub}</p>
-          </div>
-
-          <div className={`${s.syllabus} reveal`} data-reveal>
-            {sections.length === 0 ? (
-              <p className={s.sub} style={{ textAlign: "center" }}>المنهج بيتجهّز — هينزل هنا قريب.</p>
-            ) : (
-              sections.map((section, si) => (
-                <div key={section.id} className={s.syllabusSection}>
-                  <h3>
-                    <span className={s.syllabusNum}>{String(si + 1).padStart(2, "0")}</span>
-                    {section.titleAr}
-                  </h3>
-                  <ol>
-                    {section.lessons.map((lesson) => (
-                      <li key={lesson.id}>
-                        <span className={s.lessonTitle}>{lesson.titleAr}</span>
-                        <span className={s.lessonMeta}>
-                          {lesson.freePreview && <i className={s.freeTag}>{curriculum.freeLabel}</i>}
-                          <span dir="ltr">{lesson.duration}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </section>
-
       {/* ---------------------------------------------------------- price */}
-      <section className={s.section} id="join">
+      <section className={`${s.section} ${s.band}`} id="join">
         <div className={s.wrap}>
           <div className={s.head}>
             <div className={`${s.kicker} reveal`} data-reveal>{priceBlock.kicker}</div>
@@ -233,8 +176,8 @@ export function SmcLanding({ course, price, minutes, lessons }: SmcLandingProps)
               </div>
 
               <div className={s.rows}>
-                <div className={s.row}><span>{priceBlock.rows.lessons}</span><b>{lessons || "—"}</b></div>
-                <div className={s.row}><span>{priceBlock.rows.duration}</span><b>{readableDuration(minutes)}</b></div>
+                <div className={s.row}><span>{priceBlock.rows.lessons}</span><b>{stats.lessons} درس</b></div>
+                <div className={s.row}><span>{priceBlock.rows.duration}</span><b>{stats.duration}</b></div>
                 <div className={s.row}><span>{priceBlock.rows.access}</span><b>{priceBlock.rows.accessValue}</b></div>
                 <div className={s.row}><span>{priceBlock.rows.format}</span><b>{priceBlock.rows.formatValue}</b></div>
               </div>
@@ -265,7 +208,7 @@ export function SmcLanding({ course, price, minutes, lessons }: SmcLandingProps)
       </section>
 
       {/* ------------------------------------------------------------ faq */}
-      <section className={`${s.section} ${s.band}`} id="faq">
+      <section className={s.section} id="faq">
         <div className={s.wrap}>
           <div className={s.head}>
             <div className={`${s.kicker} reveal`} data-reveal>{faq.kicker}</div>
