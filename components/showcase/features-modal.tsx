@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import type { FeatureGroup } from "@/lib/landing-content"
 import s from "@/components/showcase/features-modal.module.css"
 
@@ -20,6 +21,11 @@ export type FeaturesModalProps = {
  */
 export function FeaturesModal({ label, heading, sub, groups, className }: FeaturesModalProps) {
   const [open, setOpen] = useState(false)
+  // The button sits inside the hero, which is its own stacking context — so
+  // the overlay has to be rendered at the top of the document or the sticky
+  // nav and the phone's bottom bar paint over it.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
 
   useEffect(() => {
     if (!open) return
@@ -41,7 +47,7 @@ export function FeaturesModal({ label, heading, sub, groups, className }: Featur
         {label}
       </button>
 
-      {open && (
+      {open && mounted && createPortal(
         <div
           className={s.overlay}
           role="dialog"
@@ -87,7 +93,8 @@ export function FeaturesModal({ label, heading, sub, groups, className }: Featur
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   )
