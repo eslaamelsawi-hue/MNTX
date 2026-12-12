@@ -8,7 +8,9 @@ import { NextResponse } from "next/server"
  */
 export async function GET() {
   const token = process.env.TG_BOT_TOKEN
-  const chatId = process.env.TG_CHAT_ID
+  // One channel or several, comma-separated — each is checked on its own.
+  const chatIds = (process.env.TG_CHAT_ID ?? "").split(",").map((id) => id.trim()).filter(Boolean)
+  const chatId = chatIds[0]
 
   const checks: Record<string, string> = {}
 
@@ -21,7 +23,7 @@ export async function GET() {
   if (!chatId) {
     checks.TG_CHAT_ID = "❌ NOT SET"
   } else {
-    checks.TG_CHAT_ID = `✅ Set (${chatId})`
+    checks.TG_CHAT_ID = `✅ Set (${chatIds.length} channel${chatIds.length === 1 ? "" : "s"}: ${chatIds.join(", ")})`
   }
 
   if (!token || !chatId) {
@@ -75,6 +77,49 @@ export async function GET() {
   }
 
   checks.chat_title = `✅ "${chatData.result?.title}" (type: ${chatData.result?.type})`
+
+  // Test 2b: every configured channel, one at a time, so a problem names
+  // the channel it belongs to.
+  const perChannel: string[] = []
+  let allChannelsOk = true
+  for (const id of chatIds) {
+    const res = await fetch(`${"https://api.telegram.org"}/bot${token}/getChat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: id }),
+    })
+    const info = await res.json() as { ok: boolean; result?: { title?: string }; description?: string }
+    if (!info.ok) {
+      allChannelsOk = false
+      perChannel.push(`❌ ${id}: ${info.description} — add the bot as an admin there`)
+      continue
+    }
+
+    const memberRes = await fetch(`${"https://api.telegram.org"}/bot${token}/getChatMember`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: id, user_id: botData.result?.id }),
+    })
+    const member = await memberRes.json() as {
+      ok: boolean
+      result?: { status?: string; can_invite_users?: boolean }
+    }
+    const canInvite = member.result?.can_invite_users === true
+    if (!canInvite) allChannelsOk = false
+    perChannel.push(
+      `${canInvite ? "✅" : "❌"} "${info.result?.title}" (${id}) — ${member.result?.status}` +
+        (canInvite ? "" : ', missing "Invite Users via Link"')
+    )
+  }
+  checks.channels = perChannel.join(" | ")
+  if (!allChannelsOk) {
+    return NextResponse.json({
+      ok: false,
+      checks,
+      error: "One or more channels aren't ready.",
+      hint: 'Add the bot to each channel as an admin with "Invite Users via Link".',
+    })
+  }
 
   // Test 3: who else is an admin here.
   //
