@@ -1,5 +1,5 @@
 import "server-only"
-import { grantExtendHours, grantCoaching, EXTEND_PLAN_HOURS, parseConsultationHours } from "@/lib/grant-hours"
+import { grantExtendHours, grantCoaching, EXTEND_PLAN_HOURS, parseConsultationHours, grantStarterHour } from "@/lib/grant-hours"
 import { createStarterInvites, type TgInvite } from "@/lib/tg-invite"
 import { sendConfirmationEmail } from "@/lib/email"
 import { fulfillConsultation } from "@/lib/consultation"
@@ -59,6 +59,7 @@ export async function fulfillWhopOrder(order: WhopOrderRow, baseUrl: string): Pr
     await grantExtendHours(email, planId, undefined, order.full_amount, splitInfo)
   } else if (planId === "starter") {
     tgInvites = await createStarterInvites(order.order_id)
+    await grantStarterHour(email)
     tgInviteLink = tgInvites[0]?.link ?? null
   } else if (planId === "coaching") {
     const res = await grantCoaching(email, order.order_id, undefined, order.full_amount, splitInfo)
@@ -73,6 +74,7 @@ export async function fulfillWhopOrder(order: WhopOrderRow, baseUrl: string): Pr
     orderId: order.order_id,
     tgInviteLink,
     tgInvites,
+    dashboardSteps: tgInvites.length > 0 || order?.plan === "starter",
   })
 }
 

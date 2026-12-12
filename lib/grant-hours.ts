@@ -75,6 +75,59 @@ export async function grantExtendHours(
   await createInvoiceForPlan({ clientEmail: normalizedEmail, clientName, plan: planId, amount, split: splitInfo })
 }
 
+/**
+ * The session a course buyer gets. One hour, so they can book exactly one
+ * Zoom call — the course itself is delivered on Telegram, not here.
+ */
+export const STARTER_HOURS = 1
+
+/**
+ * Gives a course buyer their single bookable hour.
+ *
+ * Mirrors grantExtendHours: merges into an active subscription if the buyer
+ * already has one, otherwise opens one. Deliberately does not grant course
+ * access — buying this course doesn't open the site's course library.
+ */
+export async function grantStarterHour(
+  email: string,
+  name?: string,
+  amount?: number
+): Promise<void> {
+  const supabase = createAdminClient()
+  const normalizedEmail = email.toLowerCase().trim()
+  const clientName = name || normalizedEmail.split("@")[0]
+
+  const { data: existing } = await supabase
+    .from("user_subscriptions")
+    .select("id, total_hours")
+    .eq("client_email", normalizedEmail)
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (existing) {
+    await supabase
+      .from("user_subscriptions")
+      .update({
+        total_hours: existing.total_hours + STARTER_HOURS,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", existing.id)
+  } else {
+    await supabase.from("user_subscriptions").insert({
+      client_email: normalizedEmail,
+      client_name: clientName,
+      plan: "starter",
+      total_hours: STARTER_HOURS,
+      used_hours: 0,
+      status: "active",
+    })
+  }
+
+  await createInvoiceForPlan({ clientEmail: normalizedEmail, clientName, plan: "starter", amount })
+}
+
 /** Matches "consultation-1h".."consultation-5h" plan ids and returns the
  *  purchased hour count, or null if planId isn't a consultation plan. */
 export function parseConsultationHours(planId: string): number | null {

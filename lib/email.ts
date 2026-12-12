@@ -15,6 +15,9 @@ interface ConfirmationEmailOptions {
   /** One per channel, each link usable once. Takes precedence over the single
    *  link above, which stays for the callers that only ever had one. */
   tgInvites?: { title: string; link: string }[] | null
+  /** Adds the "register, then book your session" block — for the plans that
+   *  come with bookable hours the buyer has to claim themselves. */
+  dashboardSteps?: boolean
 }
 
 function buildConfirmationHtml(opts: ConfirmationEmailOptions): string {
@@ -58,6 +61,32 @@ function buildConfirmationHtml(opts: ConfirmationEmailOptions): string {
         </td>
       </tr>
     </table>`
+
+  const stepsSection = opts.dashboardSteps
+    ? `<table width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px;background:#0f1e35;border:1px solid #1e3a5f;border-radius:12px">
+      <tr>
+        <td style="padding:28px 24px">
+          <p style="margin:0 0 16px;font-size:18px;font-weight:700;color:#ffffff;text-align:center">&#x1f4c5; Your 1-on-1 Session</p>
+          <p style="margin:0 0 10px;font-size:14px;color:#dddddd;line-height:1.7">
+            <strong style="color:#f0a500">1.</strong> Create your account using <strong>this same email address</strong> &mdash;
+            that is how your session is linked to you.
+          </p>
+          <p style="margin:0 0 20px;font-size:14px;color:#dddddd;line-height:1.7">
+            <strong style="color:#f0a500">2.</strong> Open your dashboard and book your Zoom session at a time that suits you.
+            You have <strong>one session</strong> included with this course.
+          </p>
+          <a href="https://mentixtrading.com/ar/register"
+             style="display:block;margin-bottom:10px;background:#f0a500;color:#111111;font-size:16px;font-weight:700;text-decoration:none;padding:16px 24px;border-radius:8px;text-align:center">
+            Create your account
+          </a>
+          <a href="https://mentixtrading.com/ar/dashboard"
+             style="display:block;border:1px solid #1e3a5f;color:#dddddd;font-size:15px;font-weight:600;text-decoration:none;padding:14px 24px;border-radius:8px;text-align:center">
+            Go to the dashboard &amp; book
+          </a>
+        </td>
+      </tr>
+    </table>`
+    : ""
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -107,6 +136,7 @@ function buildConfirmationHtml(opts: ConfirmationEmailOptions): string {
 
           <!-- Telegram section -->
           ${tgSection}
+          ${stepsSection}
 
           <!-- Footer note -->
           <p style="margin:28px 0 0;font-size:15px;color:#dddddd;line-height:1.7">

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import crypto from "crypto"
 import { getOrder, updateOrder } from "@/lib/okx-orders"
-import { grantExtendHours, grantExtendHoursIfMissing, grantCoaching, parseConsultationHours } from "@/lib/grant-hours"
+import { grantExtendHours, grantExtendHoursIfMissing, grantCoaching, parseConsultationHours, grantStarterHour } from "@/lib/grant-hours"
 import { createStarterInvites, type TgInvite } from "@/lib/tg-invite"
 import { sendConfirmationEmail } from "@/lib/email"
 import { fulfillConsultation } from "@/lib/consultation"
@@ -165,6 +165,7 @@ export async function POST(request: Request) {
   let tgInvites: TgInvite[] = []
     if (order.plan === "starter") {
       tgInvites = await createStarterInvites(orderId)
+      await grantStarterHour(order.email)
       tgInviteLink = tgInvites[0]?.link ?? null
       if (!tgInviteLink) {
         console.error("[okx-verify] WARNING: No TG token available — check tg_access_tokens table has unused rows")
@@ -184,6 +185,7 @@ export async function POST(request: Request) {
       orderId,
       tgInviteLink,
       tgInvites,
+      dashboardSteps: tgInvites.length > 0 || order?.plan === "starter",
     })
 
     return NextResponse.json({

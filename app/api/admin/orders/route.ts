@@ -3,10 +3,10 @@ import { cookies } from "next/headers"
 import { getPendingOrders, getOrder, updateOrder, deleteOrder } from "@/lib/okx-orders"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { sendConfirmationEmail } from "@/lib/email"
-import { grantExtendHours, grantCoaching, parseConsultationHours } from "@/lib/grant-hours"
+import { grantExtendHours, grantCoaching, parseConsultationHours, grantStarterHour } from "@/lib/grant-hours"
 import { fulfillConsultation } from "@/lib/consultation"
 import { sendConsultationEmails } from "@/lib/consultation-email"
-import { createStarterInvites, type TgInvite } from "@/lib/tg-invite"
+import { createStarterInvites, revokeInviteLink, type TgInvite } from "@/lib/tg-invite"
 import { markInstallmentPaid } from "@/lib/invoicing"
 import { fulfillWhopOrder, settleWhopOrderIfPaid } from "@/lib/whop-fulfillment"
 import { fulfillInstapayOrder, sendInstapayRejectionEmail } from "@/lib/instapay-orders"
@@ -277,6 +277,7 @@ export async function PATCH(request: Request) {
   let tgInvites: TgInvite[] = []
     if (order.plan === "starter") {
       tgInvites = await createStarterInvites(orderId)
+      await grantStarterHour(order.email)
       tgInviteLink = tgInvites[0]?.link ?? null
     } else if (order.plan === "coaching") {
       // Grant 10 hours + academy access + a Telegram course link.
@@ -290,6 +291,7 @@ export async function PATCH(request: Request) {
       orderId,
       tgInviteLink,
       tgInvites,
+      dashboardSteps: tgInvites.length > 0 || order?.plan === "starter",
     })
 
     return NextResponse.json({ success: true })
@@ -325,23 +327,22 @@ export async function PATCH(request: Request) {
     let tgInviteLink: string | null = null
   let tgInvites: TgInvite[] = []
     if (order.plan === "starter") {
-      const botUsername = process.env.TG_BOT_USERNAME
-      console.log(`[resend_email] orderId=${orderId} TG_BOT_USERNAME=${botUsername ? 'SET' : 'NOT SET'}`)
+      // Resending reissues the links rather than reusing the ones already
+      // sent: a link is single-use, so the old ones may well be spent. It
+      // deliberately does not grant another hour — the buyer has theirs.
       const supabase = createAdminClient()
-      const { data: tokenRows, error: rpcError } = await supabase.rpc("get_tg_tokens_for_orders", { order_ids: [orderId] })
-      if (rpcError) console.error("[resend_email] get_tg_tokens_for_orders error:", rpcError)
-      const existingToken = (tokenRows as Array<{ token: string; order_ref: string }> | null)?.[0]?.token
-      console.log(`[resend_email] existingToken=${existingToken ? 'FOUND' : 'NOT FOUND'}`)
-      if (existingToken && botUsername) {
-        tgInviteLink = `https://t.me/${botUsername}?start=accesstoken_${existingToken}`
-      } else {
-        console.log(`[resend_email] claiming new token for orderId=${orderId}`)
-        tgInvites = await createStarterInvites(orderId)
-      tgInviteLink = tgInvites[0]?.link ?? null
-        console.log(`[resend_email] tgInviteLink=${tgInviteLink ? 'GOT URL' : 'NULL - pool empty or bot username missing'}`)
+      const { data: previous } = await supabase
+        .from("tg_invites")
+        .select("invite_link")
+        .eq("order_ref", orderId)
+      for (const row of previous ?? []) {
+        await revokeInviteLink(row.invite_link).catch(() => {})
       }
+
+      tgInvites = await createStarterInvites(orderId)
+      tgInviteLink = tgInvites[0]?.link ?? null
       if (!tgInviteLink) {
-        console.error(`[resend_email] No TG token for order ${orderId} — sending email without button`)
+        console.error(`[resend_email] no Telegram invite for order ${orderId} — sending email without the buttons`)
       }
     }
     await sendConfirmationEmail({
@@ -351,6 +352,7 @@ export async function PATCH(request: Request) {
       orderId,
       tgInviteLink,
       tgInvites,
+      dashboardSteps: tgInvites.length > 0 || order?.plan === "starter",
     })
 
     return NextResponse.json({ success: true })
