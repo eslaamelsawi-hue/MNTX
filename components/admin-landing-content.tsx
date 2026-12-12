@@ -34,6 +34,7 @@ const SECTION_LABELS: Record<Section, string> = {
   results: "Results",
   mentor: "The mentor",
   program: "Program & comparison",
+  allFeatures: "All features (the pop-up)",
   faq: "FAQ",
   closing: "Closing",
   footer: "Footer",
@@ -209,7 +210,7 @@ export function AdminLandingContent() {
     )
   }
 
-  const { nav, hero, features, results, mentor, program, faq, closing, footer } = content
+  const { nav, hero, features, results, mentor, program, allFeatures, faq, closing, footer } = content
 
   return (
     <Card className="border-border bg-card">
@@ -486,6 +487,58 @@ export function AdminLandingContent() {
               <Plus className="mr-1 h-3 w-3" /> Add a row
             </Button>
           </div>
+        </Group>
+
+        {/* ------------------------------------------------- all features */}
+        <Group title={SECTION_LABELS.allFeatures}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Txt label="Button label" value={allFeatures.button} onChange={(v) => set("allFeatures", { button: v })} />
+            <Txt label="Pop-up heading" value={allFeatures.heading} onChange={(v) => set("allFeatures", { heading: v })} />
+          </div>
+          <Txt long label="Pop-up sub-heading" value={allFeatures.sub} onChange={(v) => set("allFeatures", { sub: v })} />
+
+          {allFeatures.groups.map((group, i) => (
+            <div key={i} className="rounded-lg border border-border p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-muted-foreground">Group {i + 1}</span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 border-red-500/30 px-2 text-xs text-red-400 hover:bg-red-500/10"
+                  onClick={() => set("allFeatures", { groups: allFeatures.groups.filter((_, j) => j !== i) })}
+                >
+                  <Trash2 className="h-3 w-3" />
+                </Button>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-[1fr_140px]">
+                <Txt
+                  label="Title"
+                  value={group.title}
+                  onChange={(v) => set("allFeatures", { groups: allFeatures.groups.map((g, j) => (j === i ? { ...g, title: v } : g)) })}
+                />
+                <Txt
+                  label="Badge (optional)"
+                  value={group.badge ?? ""}
+                  onChange={(v) => set("allFeatures", { groups: allFeatures.groups.map((g, j) => (j === i ? { ...g, badge: v } : g)) })}
+                />
+              </div>
+              <div className="mt-2">
+                <StringList
+                  label="Items"
+                  items={group.items}
+                  onChange={(v) => set("allFeatures", { groups: allFeatures.groups.map((g, j) => (j === i ? { ...g, items: v } : g)) })}
+                />
+              </div>
+            </div>
+          ))}
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-8 text-xs"
+            onClick={() => set("allFeatures", { groups: [...allFeatures.groups, { title: "", items: [""] }] })}
+          >
+            <Plus className="mr-1 h-3 w-3" /> Add a group
+          </Button>
         </Group>
 
         {/* ---------------------------------------------------------- faq */}

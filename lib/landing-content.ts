@@ -4,6 +4,7 @@ export const LANDING_CONTENT_KEY = "mentorship_landing_content"
 export type Card = { title: string; body: string }
 export type Locked = { cipher: string; teaser: string }
 export type CompareRow = { label: string; alone: boolean; withUs: boolean }
+export type FeatureGroup = { title: string; badge?: string; items: string[] }
 export type Faq = { q: string; a: string }
 
 export type LandingContent = {
@@ -57,6 +58,8 @@ export type LandingContent = {
     compareWith: string
     compare: CompareRow[]
   }
+  /** The full list behind the hero's second button. */
+  allFeatures: { button: string; heading: string; sub: string; groups: FeatureGroup[] }
   faq: { kicker: string; heading: string; items: Faq[] }
   closing: { headingOpen: string; headingFull: string; bodyOpen: string; bodyFull: string }
   footer: { risk: string }
@@ -158,7 +161,7 @@ export const DEFAULT_CONTENT: LandingContent = {
     rowFormat: "الطريقة",
     rowFormatValue: "أونلاين مباشر",
     rowPayment: "الدفع",
-    rowPaymentValue: "كامل أو مقسّم على دفعتين",
+    rowPaymentValue: "متاح الدفع فيزا أو USDT أو InstaPay",
     rowSeats: "المقاعد المتبقية",
     ctaIntro: "احجز مقعدك بالسعر ده",
     ctaStandard: "احجز مقعدك",
@@ -177,6 +180,76 @@ export const DEFAULT_CONTENT: LandingContent = {
       { label: "خطة لتكبير الحساب بالتدريج", alone: false, withUs: true },
       { label: "مجتمع متداولين جادين", alone: false, withUs: true },
       { label: "تجرّب وتخسر لحد ما تتعلم", alone: true, withUs: false },
+    ],
+  },
+  allFeatures: {
+    button: "جميع مميزات المينتورشيب",
+    heading: "كل مميزات المينتورشيب",
+    sub: "القائمة الكاملة لكل حاجة بتاخدها مع المينتورشيب الفردي.",
+    groups: [
+      {
+        title: "خلال الـ{weeks} أسابيع ({sessions} جلسات)",
+        items: [
+          "شرح وتدريب خطوة بخطوة",
+          "جلسات مباشرة معي",
+          "تطبيق عملي على كل درس",
+          "تطوير طريقة تفكيرك في التداول",
+          "متابعة تطورك طوال المينتورشيب",
+          "متابعة ودعم مستمر",
+        ],
+      },
+      {
+        title: "المتابعة الفردية",
+        badge: "1-on-1",
+        items: [
+          "جلسة فردية معي كل أسبوع",
+          "إدارة مخاطر مصممة حسب أسلوبك وحساباتك",
+          "خطة مخصصة لتكبير حسابك تدريجيًا",
+          "ملاحظات شخصية على تنفيذ صفقاتك",
+          "مراجعة شخصية لصفقاتك",
+          "تعديل وتحسين طريقة تفكيرك أثناء التداول",
+          "رقم هاتف خاص للتواصل المباشر",
+        ],
+      },
+      {
+        title: "التداول والتعليم",
+        items: [
+          "استراتيجية تداول مثبتة وقابلة للتطبيق",
+          "نظام متكامل لإدارة المخاطر",
+          "أفكار وإعدادات تداول",
+          "تحليل وتعليق يومي على السوق",
+          "تحليل ومراجعة شاملة للسوق كل ليلة",
+          "مكتبة تعليمية من الألف إلى الياء",
+          "مراجعة وتحليل الصفقات",
+          "تطوير عقلية المتداول",
+          "تحليل مباشر لصفقاتك: أين أخطأت وما الذي فاتك",
+        ],
+      },
+      {
+        title: "عضوية المجتمع الخاص",
+        items: [
+          "عضوية في المجتمع الخاص والحصري على ديسكورد",
+          "تواصل مع متداولين جادين",
+          "وصول مدى الحياة",
+        ],
+      },
+      {
+        title: "أولوية في كل شيء",
+        items: [
+          "أولوية في بدء المينتورشيب والتجهيز لها",
+          "دعم بأولوية",
+          "أولوية في مراجعة صفقاتك",
+          "ردود أسرع",
+        ],
+      },
+      {
+        title: "مميزات إضافية",
+        items: [
+          "جميع المحاضرات المسجلة الخاصة بكورس المستوى الأول مجانًا",
+          "وصول مجاني للقسم المدفوع في الديسكورد",
+          "مواد وأدوات تعليمية إضافية",
+        ],
+      },
     ],
   },
   faq: {

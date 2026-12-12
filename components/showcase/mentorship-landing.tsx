@@ -5,6 +5,7 @@ import { CERTIFICATES } from "@/lib/certificates"
 import { MENTORSHIP_SESSIONS } from "@/lib/mentorship-sessions"
 import { ShowcaseFx } from "@/components/showcase/showcase-fx"
 import { ApplyLauncher } from "@/components/showcase/apply-launcher"
+import { FeaturesModal } from "@/components/showcase/features-modal"
 import { fill, type LandingContent } from "@/lib/landing-content"
 import s from "@/components/showcase/showcase.module.css"
 
@@ -165,7 +166,7 @@ export function MentorshipLanding({
   }
   const t = (template: string) => fill(template, vars)
 
-  const { nav, hero, ticker, features, results, mentor, program, faq, closing, footer } = content
+  const { nav, hero, ticker, features, results, mentor, program, allFeatures, faq, closing, footer } = content
 
   const stats = [
     { value: String(WEEKS), label: hero.stats.weeks },
@@ -253,6 +254,13 @@ export function MentorshipLanding({
                   </a>
                 )}
                 <a href="#inside" className={s.btnLink}>{hero.ctaSecondary}</a>
+                <FeaturesModal
+                  className={s.btnLink}
+                  label={allFeatures.button}
+                  heading={t(allFeatures.heading)}
+                  sub={t(allFeatures.sub)}
+                  groups={allFeatures.groups.map((group) => ({ ...group, title: t(group.title) }))}
+                />
               </div>
 
               <div className={`${s.status} reveal`} data-reveal>
